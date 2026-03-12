@@ -1,10 +1,10 @@
-"use server" // BẮT BUỘC: Dòng này báo cho Next.js biết toàn bộ code dưới đây chạy ngầm trên Server
+"use server" 
 
 import { cookies } from "next/headers"
 
 export async function loginAction(username: string, password: string) {
   try {
-     const res = await fetch("http://localhost:3000/auth/login", {
+    const res = await fetch("http://127.0.0.1:8080/api/v1/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
@@ -12,11 +12,11 @@ export async function loginAction(username: string, password: string) {
 
     const data = await res.json()
 
-     if (!res.ok) {
-      return { error: data.message || "Sai tài khoản hoặc mật khẩu!" }
+    if (!res.ok) {
+      return { error: data.message || "Invalid username or password." }
     }
 
-     const cookieStore = await cookies(); 
+    const cookieStore = await cookies(); 
 
     cookieStore.set("token", data.token, {
       httpOnly: true, 
@@ -30,7 +30,7 @@ export async function loginAction(username: string, password: string) {
 
     return { success: true }
   } catch (error) {
-    console.error("Lỗi khi login:", error);
-    return { error: "Lỗi kết nối đến máy chủ." }
+    console.error("Error during login:", error);
+    return { error: "Failed to connect to the server." }
   }
 }
