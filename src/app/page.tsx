@@ -1,7 +1,7 @@
 import { Header } from "@/components/shared/Header"
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
 import Link from "next/link"
-import { ArrowRight, Terminal, Keyboard } from "lucide-react" // Import thêm icon Keyboard
+import { ArrowRight, Terminal, Keyboard } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export default function Home() {
@@ -11,7 +11,7 @@ export default function Home() {
 
       <main className="flex-1 flex flex-col justify-center items-center pt-20 px-4">
         {/* HERO SECTION */}
-        <section className="max-w-3xl text-center space-y-8 py-24">
+        <section className="max-w-3xl text-center space-y-8 py-24 animate-in fade-in slide-in-from-bottom-8 duration-700">
           <div className="inline-flex items-center rounded-full border border-zinc-800 bg-zinc-900/50 px-3 py-1 text-sm text-zinc-400 backdrop-blur-xl">
             <span className="flex h-2 w-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
             Open to work & collaboration
@@ -22,15 +22,16 @@ export default function Home() {
             Keyboard Enthusiast.
           </h1>
           
-          <p className="text-lg text-zinc-400 max-w-xl mx-auto leading-relaxed">
-            Hi, I'm <span className="text-white font-medium">Niis</span> (Thien). 
-            Computer Science student focusing on System Admin, Backend, and building custom mechanical keyboards.
+          {/* Đã cập nhật phần text giới thiệu đồng bộ với About Page */}
+          <p className="text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed">
+            <strong className="text-white font-bold">NIIS — Needless to say.</strong> Code speaks for itself. <br className="hidden md:block" />
+            I'm Thien, a Computer Science student and full-stack developer. My approach is simple: cut the bloat, maximize efficiency, and customize everything—from Arch Linux workflows to high-performance backends.
           </p>
 
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/blog">
+          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
+            <Link href="/about">
               <Button className="h-10 px-6 rounded-full bg-white text-black hover:bg-zinc-200 font-medium transition-transform active:scale-95">
-                Read my Blog
+                More About Me
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
@@ -43,7 +44,7 @@ export default function Home() {
         </section>
 
         {/* FEATURED / PROJECT PREVIEW */}
-        <section className="w-full max-w-4xl grid gap-6 md:grid-cols-2 pb-24">
+        <section className="w-full max-w-4xl grid gap-6 md:grid-cols-2 pb-24 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 fill-mode-both">
            
            {/* Card 1: Arch Linux -> Trỏ về GitHub List Dotfiles */}
            <Link 

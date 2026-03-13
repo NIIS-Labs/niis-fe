@@ -14,30 +14,28 @@ export default function AboutPage() {
       <Header />
 
       <main className="flex-1 container mx-auto px-4 py-24 max-w-4xl">
-        {/* Intro Section */}
         <section className="mb-20 space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
             About Me
           </h1>
           <div className="prose prose-invert prose-lg text-zinc-400 leading-relaxed max-w-none">
             <p>
-              Hi, I'm <strong className="text-white">Niis (Thien)</strong>, a Computer Science student with a passion for building things—whether it's software architectures, Linux systems, or physical mechanical keyboards.
+              <strong className="text-white">NIIS — Needless to say.</strong> Code speaks for itself.
             </p>
             <p>
-              My journey started with a curiosity about how things work under the hood. This led me to explore <strong>Arch Linux</strong> and tiling window managers like BSPWM, teaching me the value of efficiency and customization.
+              I'm Thien, a Computer Science student and full-stack developer. My approach to software is the same as my approach to my daily drivers: cut the bloat, maximize efficiency, and customize everything. This mindset led me down the rabbit hole of <strong className="text-white">Arch Linux</strong>, tiling window managers, and building my own ergonomic mechanical keyboards.
             </p>
             <p>
-              Currently, I'm focused on full-stack development, specifically bridging the gap between high-performance backends (Rust/Java) and interactive frontends (Next.js/Kotlin).
+              Professionally, I focus on bridging the gap between highly scalable backend services (<strong className="text-white">Rust, Spring Boot</strong>) and responsive frontend interfaces. When I build, I aim for minimalism on the surface and robust architecture under the hood.
             </p>
           </div>
         </section>
-
         {/* Tech Stack Grid */}
         <section className="mb-20 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 fill-mode-both">
           <h2 className="text-2xl font-bold text-white mb-8 flex items-center gap-2">
             <Terminal className="text-green-500" /> Technical Arsenal
           </h2>
-          
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* Backend */}
             <div className="p-6 rounded-2xl bg-zinc-900/40 border border-zinc-800 hover:border-zinc-700 transition-colors">
@@ -100,9 +98,9 @@ export default function AboutPage() {
           <h2 className="text-3xl font-bold text-white mb-6">Let's build something together</h2>
           <div className="flex justify-center gap-4">
             <Link href="mailto:thien070904@gmail.com">
-               <Button className="rounded-full px-8 bg-white text-black hover:bg-zinc-200">
-                  Contact Me <ArrowRight className="ml-2 w-4 h-4"/>
-               </Button>
+              <Button className="rounded-full px-8 bg-white text-black hover:bg-zinc-200">
+                Contact Me <ArrowRight className="ml-2 w-4 h-4" />
+              </Button>
             </Link>
           </div>
         </section>
