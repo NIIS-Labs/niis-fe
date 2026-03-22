@@ -22,7 +22,9 @@ export async function ALL_METHODS(
   }
   headers.delete("host");
 
-  const backendUrl = `http://127.0.0.1:8080/api/v1/${finalPath}`;
+  const BASE_URL =
+    process.env.NEXT_PUBLIC_BACKEND_URL;
+  const backendUrl = `${BASE_URL}/${finalPath}`;
   try {
     const res = await fetch(backendUrl, {
       method: request.method,

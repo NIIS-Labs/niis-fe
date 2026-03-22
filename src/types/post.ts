@@ -5,6 +5,7 @@ export interface Post {
     content_markdown: string;
     cover_image_url?: string;
     author_id: string;
+    author_name: string;
     category_id: string;
     published: boolean;
     created_at: string;

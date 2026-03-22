@@ -1,5 +1,5 @@
 import { useState } from "react"
-import axiosInstance from "@/lib/axios"
+import axiosInstance from "@/lib/clientApi"
 
 type HttpMethod = "POST" | "PUT" | "DELETE" | "PATCH"
 
