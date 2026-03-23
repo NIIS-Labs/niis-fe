@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist_Mono, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
+import { ThemeProvider } from "@/components/shared/ThemeProvider";
 
 const jetbrainMono = JetBrains_Mono({
   variable: "--font-jetbrain-mono",
@@ -35,7 +36,7 @@ export default function RootLayout({
   }
 
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={`${jetbrainMono.variable} ${geistMono.variable} font-mono antialiased`}
       >
@@ -43,8 +44,15 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
         
         {children}
+        </ThemeProvider>
       </body>
     </html>
   );

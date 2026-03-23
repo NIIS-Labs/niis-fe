@@ -1,99 +1,102 @@
-import { Header } from "@/components/shared/Header"
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card"
-import Link from "next/link"
-import { ArrowRight, Terminal, Keyboard } from "lucide-react"
-import { Button } from "@/components/ui/button"
+"use client"
 
-export default function Home() {
+import Link from "next/link";
+import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Header } from "@/components/shared/Header";
+import { CalendarDays, Loader2 } from "lucide-react";
+import type { Post } from "@/types";
+import { useFetchData } from "@/hooks/useFetchData";
+
+export default function BlogPage() {
+  const { data: posts, isLoading: loadingPosts, error: errorPosts } = useFetchData<Post[]>("/posts")
+
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col font-sans text-zinc-100 selection:bg-white selection:text-black">
+    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary selection:text-primary-foreground flex flex-col">
       <Header />
 
-      <main className="flex-1 flex flex-col justify-center items-center pt-20 px-4">
-        {/* HERO SECTION */}
-        <section className="max-w-3xl text-center space-y-8 py-24 animate-in fade-in slide-in-from-bottom-8 duration-700">
-          <div className="inline-flex items-center rounded-full border border-zinc-800 bg-zinc-900/50 px-3 py-1 text-sm text-zinc-400 backdrop-blur-xl">
-            <span className="flex h-2 w-2 rounded-full bg-green-500 mr-2 animate-pulse"></span>
-            Open to work & collaboration
-          </div>
-          
-          <h1 className="text-4xl md:text-6xl font-bold tracking-tight bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
-            Minimalist. Developer.<br />
-            Keyboard Enthusiast.
+      <div className="container mx-auto px-4 py-24 max-w-5xl flex-1">
+        
+        <div className="text-center mb-20 space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
+          <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-transparent">
+            Writing & Thoughts
           </h1>
-          
-          {/* Đã cập nhật phần text giới thiệu đồng bộ với About Page */}
-          <p className="text-lg text-zinc-400 max-w-2xl mx-auto leading-relaxed">
-            <strong className="text-white font-bold">NIIS — Needless to say.</strong> Code speaks for itself. <br className="hidden md:block" />
-            I'm Thien, a Computer Science student and full-stack developer. My approach is simple: cut the bloat, maximize efficiency, and customize everything—from Arch Linux workflows to high-performance backends.
+          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+            A place where I share my knowledge, technical guides, and mechanical keyboard building journey.
           </p>
+        </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-4 pt-4">
-            <Link href="/about">
-              <Button className="h-10 px-6 rounded-full bg-white text-black hover:bg-zinc-200 font-medium transition-transform active:scale-95">
-                More About Me
-                <ArrowRight className="ml-2 h-4 w-4" />
-              </Button>
-            </Link>
-            <Link href="https://github.com/thien0709" target="_blank">
-              <Button variant="outline" className="h-10 px-6 rounded-full border-zinc-700 hover:bg-zinc-900 text-zinc-300 transition-transform active:scale-95">
-                View Github
-              </Button>
-            </Link>
-          </div>
-        </section>
+        <div className="relative min-h-[500px] w-full">
+          {loadingPosts && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
+              <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
+            </div>
+          )}
 
-        {/* FEATURED / PROJECT PREVIEW */}
-        <section className="w-full max-w-4xl grid gap-6 md:grid-cols-2 pb-24 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 fill-mode-both">
-           
-           {/* Card 1: Arch Linux -> Trỏ về GitHub List Dotfiles */}
-           <Link 
-             href="https://github.com/stars/thien0709/lists/dotfile" 
-             target="_blank" 
-             className="block h-full"
-           >
-             <Card className="h-full bg-zinc-900/40 border-zinc-800 hover:border-zinc-600 transition-all hover:bg-zinc-900/80 group cursor-pointer hover:-translate-y-1">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <Terminal className="h-8 w-8 mb-2 text-zinc-500 group-hover:text-white transition-colors" />
-                  {/* Icon mũi tên nhỏ báo hiệu link ra ngoài */}
-                  <ArrowRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-400 -rotate-45 transition-colors" />
-                </div>
-                <CardTitle className="text-zinc-100 group-hover:text-green-400 transition-colors">Arch Linux Config</CardTitle>
-                <CardDescription className="text-zinc-500">System Administration</CardDescription>
-              </CardHeader>
-              <CardContent className="text-zinc-400 text-sm">
-                My curated collection of tools and dotfiles for BSPWM, Polybar, and Neovim workflow.
-              </CardContent>
-            </Card>
-           </Link>
+          {errorPosts && (
+            <div className="absolute inset-0 flex items-center justify-center text-destructive">
+              Error loading data: {errorPosts}
+            </div>
+          )}
 
-          {/* Card 2: Keyboards -> Trỏ về GitHub List Keyboard */}
-          <Link 
-            href="https://github.com/stars/thien0709/lists/keyboard" 
-            target="_blank" 
-            className="block h-full"
-          >
-            <Card className="h-full bg-zinc-900/40 border-zinc-800 hover:border-zinc-600 transition-all hover:bg-zinc-900/80 group cursor-pointer hover:-translate-y-1">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <Keyboard className="h-8 w-8 mb-2 text-zinc-500 group-hover:text-white transition-colors" />
-                  <ArrowRight className="h-4 w-4 text-zinc-600 group-hover:text-zinc-400 -rotate-45 transition-colors" />
-                </div>
-                <CardTitle className="text-zinc-100 group-hover:text-blue-400 transition-colors">Custom Keyboards</CardTitle>
-                <CardDescription className="text-zinc-500">Hardware & Firmware</CardDescription>
-              </CardHeader>
-              <CardContent className="text-zinc-400 text-sm">
-                Resources for split keyboards (Corne, Totem), ZMK firmware and custom hand-wiring guides.
-              </CardContent>
-            </Card>
-          </Link>
-        </section>
-      </main>
-      
-      <footer className="border-t border-zinc-900 py-8 text-center text-sm text-zinc-600">
-        <p>© 2026 Niis. Built with Next.js & Shadcn UI.</p>
-      </footer>
+          {!loadingPosts && posts?.length === 0 && (
+            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground italic">
+              No posts found. Let's create the first one!
+            </div>
+          )}
+
+          {!loadingPosts && posts && posts.length > 0 && (
+            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {posts.map((post, index) => (
+                <Link 
+                  key={post.id} 
+                  href={`/blog/${post.slug}`} 
+                  className="group h-full block animate-in fade-in slide-in-from-bottom-8 duration-500 fill-mode-both"
+                  style={{ animationDelay: `${index * 50}ms` }} 
+                >
+                  <Card className="h-full bg-card border-border hover:border-muted-foreground transition-all duration-300 hover:bg-accent/50 hover:-translate-y-1 flex flex-col overflow-hidden">
+                    <div className="h-48 bg-muted border-b border-border flex items-center justify-center relative overflow-hidden group-hover:bg-muted/80 transition-colors">
+                      {post.cover_image_url ? (
+                        <img src={post.cover_image_url} alt={post.title} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
+                      ) : (
+                        <span className="text-5xl opacity-20 grayscale group-hover:opacity-40 group-hover:scale-110 transition-all duration-500">
+                          📝
+                        </span>
+                      )}
+                    </div>
+
+                    <CardHeader className="pb-3 pt-6">
+                      <div className="flex justify-between items-center mb-3">
+                        <span className="text-xs font-mono text-muted-foreground border border-border px-2 py-1 rounded bg-muted/50">
+                          POST
+                        </span>
+                        <span className="text-xs text-muted-foreground flex items-center gap-1">
+                          <CalendarDays className="w-3 h-3" />
+                          {new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </span>
+                      </div>
+                      <CardTitle className="text-xl font-bold text-foreground group-hover:text-primary leading-tight">
+                        {post.title}
+                      </CardTitle>
+                    </CardHeader>
+
+                    <CardContent className="flex-grow">
+                      <p className="text-muted-foreground text-sm line-clamp-3 leading-relaxed">
+                        {post.content_markdown}
+                      </p>
+                    </CardContent>
+
+                    <CardFooter className="pt-0 pb-6">
+                      <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2">
+                        Read article <span className="text-lg leading-none">→</span>
+                      </span>
+                    </CardFooter>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
-  )
+  );
 }

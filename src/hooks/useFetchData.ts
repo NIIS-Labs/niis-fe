@@ -7,6 +7,10 @@ export function useFetchData<T>(url: string) {
   const [error, setError] = useState<string | null>(null);
 
   const fetchData = useCallback(async () => {
+    if (!url) {
+        setIsLoading(false);
+        return; 
+    }
     setIsLoading(true);
     setError(null);
     try {

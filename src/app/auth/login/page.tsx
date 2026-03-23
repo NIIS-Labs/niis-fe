@@ -48,17 +48,12 @@ export default function LoginPage() {
 
         <CardContent>
           <form onSubmit={handleLogin}>
-            {/* Gom tất cả vào một khối grid với gap-4 để khoảng cách tự động đều nhau */}
-            <div className="grid gap-4">
-
-              {/* Error Message */}
+               <div className="grid gap-4">
               {error && (
                 <div className="rounded-md bg-destructive/15 p-3 text-sm text-destructive">
                   {error}
                 </div>
               )}
-
-              {/* Username Input */}
               <div className="grid gap-2">
                 <Label htmlFor="username">Email / Username</Label>
                 <Input
@@ -71,7 +66,7 @@ export default function LoginPage() {
                 />
               </div>
 
-              {/* Password Input */}
+
               <div className="grid gap-2">
                 <div className="flex items-center">
                   <Label htmlFor="password">Password</Label>
@@ -88,8 +83,7 @@ export default function LoginPage() {
                 />
               </div>
 
-              {/* Submit Button nằm trong grid sẽ tự động có khoảng cách chuẩn với ô Password */}
-              <Button type="submit" className="w-full mt-2" disabled={isPending}>
+                <Button type="submit" className="w-full mt-2" disabled={isPending}>
                 {isPending ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -132,7 +126,6 @@ export default function LoginPage() {
               </div>
             </div>
 
-            {/* Sign up Link */}
             <div className="mt-6 text-center text-sm text-muted-foreground">
               Don&apos;t have an account?{' '}
               <Link href="/register" className="underline underline-offset-4 hover:text-primary">

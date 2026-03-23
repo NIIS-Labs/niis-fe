@@ -5,7 +5,6 @@ import { useFetchData } from "@/hooks/useFetchData"
 import type { Category, Post } from "@/types"
 
 import { Header } from "@/components/shared/Header"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Field } from "@/components/ui/field"
@@ -13,10 +12,6 @@ import { Input } from "@/components/ui/input"
 import {
     Pagination,
     PaginationContent,
-    PaginationItem,
-    PaginationLink,
-    PaginationNext,
-    PaginationPrevious
 } from "@/components/ui/pagination"
 import { ScrollArea } from "@/components/ui/scroll-area"
 
@@ -27,11 +22,8 @@ export default function CategoryPage() {
     const { data: categories, isLoading: loadingCats, error: errorCats } = useFetchData<Category[]>("/categories")
 
     const [selectedCategoryId, setSelectedCategoryId] = useState<string>("")
-
-    // 1. STATE MỚI: Khóa giao diện cho đến khi mọi thứ sẵn sàng
     const [isAppReady, setIsAppReady] = useState(false)
 
-    // Tự động chọn Category đầu tiên
     useEffect(() => {
         if (categories && categories.length > 0 && !selectedCategoryId) {
             setSelectedCategoryId(categories[0].id)
@@ -41,7 +33,6 @@ export default function CategoryPage() {
     const postUrl = selectedCategoryId ? `/categories/${selectedCategoryId}/posts` : ""
     const { data: posts, isLoading: loadingPosts, error: errorPosts } = useFetchData<Post[]>(postUrl)
 
-    // 2. EFFECT MỚI: Kiểm tra xem đã đủ điều kiện để "Bung lụa" giao diện chưa
     useEffect(() => {
         if (
             errorCats || errorPosts ||
@@ -53,32 +44,32 @@ export default function CategoryPage() {
     }, [categories, posts, errorCats, errorPosts])
 
     return (
-        <div className="min-h-screen bg-zinc-950 font-sans text-zinc-100 selection:bg-white selection:text-black flex flex-col">
+        <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary selection:text-primary-foreground flex flex-col">
             <Header />
 
             <main className="flex-1 container mx-auto px-4 py-24 max-w-6xl">
                 <header className="mb-12 space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
-                    <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-b from-white to-zinc-500 bg-clip-text text-transparent">
+                    <h1 className="text-4xl font-bold tracking-tight bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-transparent">
                         Browse by Category
                     </h1>
                 </header>
 
                 {!isAppReady ? (
                     <div className="flex flex-col items-center justify-center min-h-[500px] w-full gap-4 animate-in fade-in duration-500">
-                        <Loader2 className="h-8 w-8 text-zinc-500 animate-spin" />
+                        <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
                     </div>
                 ) : (
 
                     <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
 
                         <aside className="md:col-span-4 lg:col-span-3 space-y-4">
-                            <h2 className="text-sm font-semibold uppercase tracking-wider text-zinc-500 px-2 animate-in fade-in duration-700">
+                            <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground px-2 animate-in fade-in duration-700">
                                 Topics
                             </h2>
 
                             <ScrollArea className="h-[400px] pr-4 relative">
                                 {errorCats && (
-                                    <div className="text-sm text-red-500 px-2 text-center">Error: {errorCats}</div>
+                                    <div className="text-sm text-destructive px-2 text-center">Error: {errorCats}</div>
                                 )}
 
                                 {categories && (
@@ -92,14 +83,14 @@ export default function CategoryPage() {
                                                     onClick={() => setSelectedCategoryId(cat.id)}
                                                     className={`flex items-center justify-between p-3 rounded-lg border transition-all cursor-pointer group animate-in fade-in slide-in-from-left-4 duration-500 fill-mode-both
                                                     ${isActive
-                                                            ? "bg-zinc-800 border-zinc-500"
-                                                            : "bg-zinc-900/40 border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/80"
+                                                            ? "bg-accent border-border shadow-sm"
+                                                            : "bg-card border-border hover:border-muted-foreground hover:bg-accent/50"
                                                         }`}
                                                     style={{ animationDelay: `${index * 50}ms` }}
                                                 >
                                                     <div className="flex items-center gap-3">
-                                                        <Terminal className={`h-4 w-4 ${isActive ? "text-zinc-100" : "text-zinc-500 group-hover:text-zinc-100"}`} />
-                                                        <span className={`text-sm font-medium ${isActive ? "text-zinc-100" : "text-zinc-300 group-hover:text-zinc-100"}`}>
+                                                        <Terminal className={`h-4 w-4 ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`} />
+                                                        <span className={`text-sm font-medium ${isActive ? "text-foreground" : "text-muted-foreground group-hover:text-foreground"}`}>
                                                             {cat.name}
                                                         </span>
                                                     </div>
@@ -114,7 +105,7 @@ export default function CategoryPage() {
                         <section className="md:col-span-8 lg:col-span-9 space-y-6">
                             <div className="flex items-center gap-4 animate-in fade-in duration-700 delay-200 fill-mode-both">
                                 <Field orientation="horizontal" className="w-full max-w-md">
-                                    <Input type="search" placeholder="Search..." className="bg-zinc-900/40" />
+                                    <Input type="search" placeholder="Search..." className="bg-muted border-border focus-visible:ring-ring" />
                                     <Button>Search</Button>
                                 </Field>
                             </div>
@@ -122,19 +113,19 @@ export default function CategoryPage() {
                             <div className="relative min-h-[500px] w-full">
 
                                 {loadingPosts && (
-                                    <div className="absolute inset-0 flex items-center justify-center z-10 bg-zinc-950/40 backdrop-blur-[2px] rounded-xl animate-in fade-in">
-                                        <Loader2 className="h-8 w-8 text-zinc-500 animate-spin" />
+                                    <div className="absolute inset-0 flex items-center justify-center z-10 bg-background/40 backdrop-blur-[2px] rounded-xl animate-in fade-in">
+                                        <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
                                     </div>
                                 )}
 
                                 {errorPosts && (
-                                    <div className="absolute inset-0 flex items-center justify-center text-red-500">
+                                    <div className="absolute inset-0 flex items-center justify-center text-destructive">
                                         Error: {errorPosts}
                                     </div>
                                 )}
 
                                 {!loadingPosts && posts?.length === 0 && (
-                                    <div className="absolute inset-0 flex items-center justify-center text-zinc-500 italic">
+                                    <div className="absolute inset-0 flex items-center justify-center text-muted-foreground italic">
                                         No posts found in this category.
                                     </div>
                                 )}
@@ -143,15 +134,15 @@ export default function CategoryPage() {
                                     <div className="grid gap-4 content-start">
                                         {posts.map((post, index) => (
                                             <Link href={`/blog/${post.slug}`} key={post.id} className="block group animate-in fade-in slide-in-from-bottom-8 duration-500 fill-mode-both" style={{ animationDelay: `${index * 50}ms` }}>
-                                                <Card className="bg-zinc-900/40 border-zinc-800 hover:border-zinc-600 transition-all hover:bg-zinc-900/80 hover:-translate-y-1">
+                                                <Card className="bg-card border-border hover:border-muted-foreground transition-all duration-300 hover:bg-accent/30 hover:-translate-y-1 shadow-sm hover:shadow-md">
                                                     <CardHeader className="p-6">
                                                         <div className="flex justify-between items-start mb-2">
-                                                            <CardTitle className="text-xl text-zinc-100 group-hover:text-white transition-colors">{post.title}</CardTitle>
-                                                            <span className="text-xs text-zinc-500 font-mono shrink-0 ml-4">
+                                                            <CardTitle className="text-xl text-foreground group-hover:text-primary transition-colors">{post.title}</CardTitle>
+                                                            <span className="text-xs text-muted-foreground font-mono shrink-0 ml-4">
                                                                 {new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                                             </span>
                                                         </div>
-                                                        <CardDescription className="text-zinc-400 leading-relaxed line-clamp-2">
+                                                        <CardDescription className="text-muted-foreground leading-relaxed line-clamp-2">
                                                             {post.content_markdown}
                                                         </CardDescription>
                                                     </CardHeader>

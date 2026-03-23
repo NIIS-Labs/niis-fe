@@ -17,3 +17,17 @@ export async function serverFetch<T>(endpoint: string, options: RequestInit = {}
 
   return res.json() as Promise<T>;
 }
+
+import { Post } from "@/types/post";
+
+export async function getPosts(): Promise<Post[]> {
+  return serverFetch<Post[]>("/posts", {
+    next: { revalidate: 60 }, 
+  });
+}
+
+export async function getPostBySlug(slug: string): Promise<Post> {
+  return serverFetch<Post>(`/posts/${slug}`, {
+    next: { revalidate: 60 },
+  });
+}
