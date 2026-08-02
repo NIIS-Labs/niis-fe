@@ -1,7 +1,7 @@
 import axios, { AxiosResponse } from "axios";
 
 const clientApi = axios.create({
-  baseURL: "/api/proxy",
+  baseURL: "/api",
   timeout: 5000,
 });
 
