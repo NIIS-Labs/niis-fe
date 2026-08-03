@@ -2,7 +2,7 @@ import axios, { AxiosResponse } from "axios";
 
 const clientApi = axios.create({
   baseURL: "/api",
-  timeout: 5000,
+  timeout: 8000,
 });
 
 clientApi.interceptors.response.use(

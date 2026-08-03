@@ -40,7 +40,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
   let post: Post;
   try {
-    post = await serverFetch<Post>(`/posts/${slug}`);
+    post = await serverFetch<Post>(`/posts/slug/${slug}`);
   } catch (error) {
     return notFound();
   }
