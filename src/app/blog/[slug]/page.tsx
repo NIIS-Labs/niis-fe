@@ -5,6 +5,9 @@ import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 import { Header } from "@/components/shared/Header";
 import { serverFetch } from "@/lib/serverApi";
 import type { Post } from "@/types";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import { CodeBlock } from "@/components/blog/CodeBlock";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -16,22 +19,12 @@ function getReadTime(content: string) {
   return `${time} min read`;
 }
 
-// 1. Build tĩnh danh sách slug (SSG)
 export async function generateStaticParams() {
   try {
     const posts = await serverFetch<Post[]>("/posts");
     return posts.map((post) => ({ slug: post.slug }));
   } catch {
     return [];
-  }
-}
-
-export async function getAuthorName(authorId: string): Promise<string> {
-  try {
-    const user = await serverFetch<{ name: string }>(`/users/${authorId}`);
-    return user.name;
-  } catch {
-    return "Unknown Author";
   }
 }
 
@@ -74,7 +67,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               </span>
             </div>
 
-            <h1 className="text-3xl md:text-5xl font-bold text-foreground leading-tight mb-6 tracking-tight">
+            <h1 className="scroll-m-20 text-3xl md:text-5xl font-extrabold text-foreground leading-tight mb-6 tracking-tight">
               {post.title}
             </h1>
 
@@ -85,13 +78,85 @@ export default async function BlogPostPage({ params }: PageProps) {
             )}
           </header>
 
-          <div className="prose prose-lg dark:prose-invert max-w-none text-foreground leading-8">
-            <div className="whitespace-pre-wrap font-sans">
+          <div className="text-foreground">
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              components={{
+                // Quy chuẩn Headings của shadcn/ui
+                h1: ({ children }) => (
+                  <h1 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl mt-10 mb-4 pb-2 border-b border-border">
+                    {children}
+                  </h1>
+                ),
+                h2: ({ children }) => (
+                  <h2 className="scroll-m-20 border-b border-border pb-2 text-3xl font-semibold tracking-tight first:mt-0 mt-8 mb-4">
+                    {children}
+                  </h2>
+                ),
+                h3: ({ children }) => (
+                  <h3 className="scroll-m-20 text-2xl font-semibold tracking-tight mt-6 mb-3">
+                    {children}
+                  </h3>
+                ),
+                h4: ({ children }) => (
+                  <h4 className="scroll-m-20 text-xl font-semibold tracking-tight mt-4 mb-2">
+                    {children}
+                  </h4>
+                ),
+
+                // Quy chuẩn Văn bản & Danh sách của shadcn/ui
+                p: ({ children }) => (
+                  <p className="leading-7 [&:not(:first-child)]:mt-4 text-foreground/90">
+                    {children}
+                  </p>
+                ),
+                ul: ({ children }) => (
+                  <ul className="my-6 ml-6 list-disc [&>li]:mt-2 text-foreground/90">
+                    {children}
+                  </ul>
+                ),
+                ol: ({ children }) => (
+                  <ol className="my-6 ml-6 list-decimal [&>li]:mt-2 text-foreground/90">
+                    {children}
+                  </ol>
+                ),
+                blockquote: ({ children }) => (
+                  <blockquote className="mt-6 border-l-2 border-primary pl-6 italic text-muted-foreground">
+                    {children}
+                  </blockquote>
+                ),
+
+                // Xử lý Code Block & Inline Code theo theme shadcn/ui
+                code(props) {
+                  const { children, className, node, ...rest } = props;
+                  const match = /language-(\w+)/.exec(className || "");
+                  const codeString = String(children).replace(/\n$/, "");
+
+                  if (match) {
+                    return (
+                      <CodeBlock
+                        language={match[1]}
+                        value={codeString}
+                      />
+                    );
+                  }
+
+                  // Inline code theo chuẩn shadcn/ui
+                  return (
+                    <code
+                      {...rest}
+                      className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold text-foreground border border-border/50"
+                    >
+                      {children}
+                    </code>
+                  );
+                },
+              }}
+            >
               {post.content_markdown}
-            </div>
+            </ReactMarkdown>
 
             <div className="mt-12 pt-8 border-t border-border">
-
               <p className="text-sm text-muted-foreground italic">
                 Thanks for reading! Check out the source code on my Github.
               </p>
