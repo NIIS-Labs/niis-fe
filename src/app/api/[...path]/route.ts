@@ -5,7 +5,7 @@ export const dynamic = "force-dynamic";
 
 export async function ALL_METHODS(
   request: Request,
-  { params }: { params: Promise<{ path: string[] }> | { path: string[] } },
+  { params }: { params: Promise<{ path: string[] }> | { path: string[] } }
 ) {
   const cookieStore = await cookies();
   const token = cookieStore.get("token")?.value;
@@ -21,34 +21,60 @@ export async function ALL_METHODS(
     headers.set("Authorization", `Bearer ${token}`);
   }
   headers.delete("host");
+  headers.delete("content-length");
 
-  const BASE_URL =
-    process.env.NEXT_PUBLIC_BACKEND_URL;
-  const backendUrl = `${BASE_URL}/${finalPath}`;
+  const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "");
+  if (!baseUrl) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "CONFIG_ERROR",
+          message: "Backend URL is not configured",
+        },
+      },
+      { status: 500 }
+    );
+  }
+
+  const backendUrl = `${baseUrl}/${finalPath}`;
   try {
     const res = await fetch(backendUrl, {
       method: request.method,
-      headers: headers,
+      headers,
       body:
         request.method !== "GET" && request.method !== "HEAD"
           ? await request.text()
           : undefined,
+      cache: "no-store",
     });
 
-    const contentType = res.headers.get("content-type");
-    let data;
-    if (contentType && contentType.includes("application/json")) {
-      data = await res.json();
-    } else {
-      data = await res.text();
+    if (res.status === 204) {
+      return new NextResponse(null, { status: 204 });
     }
 
-    return NextResponse.json(data, { status: res.status });
+    const contentType = res.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      const data = await res.json();
+      return NextResponse.json(data, { status: res.status });
+    }
+
+    const text = await res.text();
+    return new NextResponse(text, {
+      status: res.status,
+      headers: contentType ? { "content-type": contentType } : undefined,
+    });
   } catch (error) {
     console.error("Proxy Error:", error);
     return NextResponse.json(
-      { error: "Lỗi kết nối đến Backend Rust" },
-      { status: 502 },
+      {
+        success: false,
+        error: {
+          code: "BAD_GATEWAY",
+          message: "Không thể kết nối đến máy chủ Backend",
+        },
+      },
+      { status: 502 }
     );
   }
 }

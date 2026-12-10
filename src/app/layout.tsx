@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Geist_Mono, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
+import { AuthProvider } from "@/components/providers/AuthProvider";
+import { getCurrentUser } from "@/lib/auth-actions";
 
 const jetbrainMono = JetBrains_Mono({
   variable: "--font-jetbrain-mono",
@@ -21,12 +23,13 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  
+  const currentUser = await getCurrentUser();
+
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
@@ -50,8 +53,7 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-        
-        {children}
+          <AuthProvider initialUser={currentUser}>{children}</AuthProvider>
         </ThemeProvider>
       </body>
     </html>
