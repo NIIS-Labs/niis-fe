@@ -14,10 +14,18 @@ export function useFetchData<T>(url: string) {
     setIsLoading(true);
     setError(null);
     try {
-      const result = await clientApi.get<any, T>(url);
+      const result = (await clientApi.get(url)) as unknown as T;
       setData(result);
-    } catch (err: any) {
-      const msg = err.response?.data?.error || err.message || "Đã xảy ra lỗi";
+    } catch (err: unknown) {
+      const axiosErr = err as {
+        response?: { data?: { error?: string | { message?: string } } };
+        message?: string;
+      };
+      const apiError = axiosErr.response?.data?.error;
+      const msg =
+        (typeof apiError === "string" ? apiError : apiError?.message) ||
+        axiosErr.message ||
+        "Đã xảy ra lỗi";
       setError(msg);
     } finally {
       setIsLoading(false);

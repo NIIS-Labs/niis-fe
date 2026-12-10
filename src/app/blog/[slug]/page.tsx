@@ -56,7 +56,9 @@ export default async function BlogPostPage({ params }: PageProps) {
             <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
               <span className="flex items-center gap-2 bg-muted border border-border text-foreground px-3 py-1 rounded-full font-medium">
                 <Calendar className="w-3.5 h-3.5" />
-                {new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                {post.created_at
+                  ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                  : ""}
               </span>
               <span className="flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" /> {getReadTime(post.content_markdown)}

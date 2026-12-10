@@ -139,7 +139,9 @@ export default function CategoryPage() {
                                                         <div className="flex justify-between items-start mb-2">
                                                             <CardTitle className="text-xl text-foreground group-hover:text-primary transition-colors">{post.title}</CardTitle>
                                                             <span className="text-xs text-muted-foreground font-mono shrink-0 ml-4">
-                                                                {new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                                                                {post.created_at
+                                                                  ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                                                                  : ""}
                                                             </span>
                                                         </div>
                                                         <CardDescription className="text-muted-foreground leading-relaxed line-clamp-2">

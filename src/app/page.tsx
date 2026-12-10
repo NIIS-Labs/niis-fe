@@ -71,7 +71,9 @@ export default function BlogPage() {
                         </span>
                         <span className="text-xs text-muted-foreground flex items-center gap-1">
                           <CalendarDays className="w-3 h-3" />
-                          {new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          {post.created_at
+                            ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                            : ""}
                         </span>
                       </div>
                       <CardTitle className="text-xl font-bold text-foreground group-hover:text-primary leading-tight">

@@ -16,12 +16,21 @@ export async function ALL_METHODS(
   const queryString = searchParams.toString();
   const finalPath = queryString ? `${path}?${queryString}` : path;
 
-  const headers = new Headers(request.headers);
+  const headers = new Headers();
+  const contentTypeHeader = request.headers.get("content-type");
+  if (contentTypeHeader) {
+    headers.set("Content-Type", contentTypeHeader);
+  }
+  headers.set("Accept", request.headers.get("accept") || "application/json");
+
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
+  } else {
+    const incomingAuth = request.headers.get("authorization");
+    if (incomingAuth) {
+      headers.set("Authorization", incomingAuth);
+    }
   }
-  headers.delete("host");
-  headers.delete("content-length");
 
   const baseUrl = process.env.NEXT_PUBLIC_BACKEND_URL?.replace(/\/+$/, "");
   if (!baseUrl) {
@@ -47,6 +56,7 @@ export async function ALL_METHODS(
           ? await request.text()
           : undefined,
       cache: "no-store",
+      signal: request.signal,
     });
 
     if (res.status === 204) {
@@ -65,6 +75,9 @@ export async function ALL_METHODS(
       headers: contentType ? { "content-type": contentType } : undefined,
     });
   } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      return new NextResponse(null, { status: 499 });
+    }
     console.error("Proxy Error:", error);
     return NextResponse.json(
       {
