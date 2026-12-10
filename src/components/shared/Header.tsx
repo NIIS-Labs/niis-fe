@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useTransition } from "react";
 import {
+  FileText,
   Github,
   LogOut,
+  PenSquare,
   Shield,
   User,
 } from "lucide-react";
@@ -153,6 +155,18 @@ export function Header() {
                 <DropdownMenuSeparator />
 
                 <DropdownMenuGroup>
+                  <DropdownMenuItem asChild>
+                    <Link href="/blog/new" className="cursor-pointer">
+                      <PenSquare className="size-4" />
+                      Viết bài mới
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/blog/me" className="cursor-pointer">
+                      <FileText className="size-4" />
+                      Bài viết của tôi
+                    </Link>
+                  </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/profile" className="cursor-pointer">
                       <User className="size-4" />
