@@ -4,6 +4,7 @@ import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
 
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +14,8 @@ interface ThemeToggleProps {
 
 export function ThemeToggle({ className }: ThemeToggleProps) {
   const { resolvedTheme, setTheme } = useTheme();
+  const { locale } = useLanguage();
+  const isEn = locale === "en";
 
   const handleToggle = (e: React.MouseEvent<HTMLButtonElement>) => {
     const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
@@ -66,8 +69,10 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
       variant="ghost"
       size="icon-sm"
       onClick={handleToggle}
-      aria-label="Chuyển đổi giao diện sáng/tối"
-      title="Chuyển đổi giao diện"
+      aria-label={
+        isEn ? "Toggle light/dark theme" : "Chuyển đổi giao diện sáng/tối"
+      }
+      title={isEn ? "Toggle theme" : "Chuyển đổi giao diện"}
       className={cn(
         "relative rounded-full text-muted-foreground transition-all duration-200 hover:bg-accent hover:text-foreground active:scale-90",
         className
@@ -81,7 +86,9 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
         className="absolute size-[1.05rem] scale-0 rotate-90 opacity-0 transition-all duration-300 ease-out dark:scale-100 dark:rotate-0 dark:opacity-100"
         aria-hidden="true"
       />
-      <span className="sr-only">Chuyển đổi giao diện sáng/tối</span>
+      <span className="sr-only">
+        {isEn ? "Toggle light/dark theme" : "Chuyển đổi giao diện sáng/tối"}
+      </span>
     </Button>
   );
 }

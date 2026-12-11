@@ -1,87 +1,126 @@
-import { Header } from "@/components/shared/Header";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { ArrowRight, Code2, Cpu, Database, Layout, Terminal, Wrench } from "lucide-react";
+import { ArrowRight, Database, Layout, Terminal, Wrench } from "lucide-react";
+
+import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
+import { Button } from "@/components/ui/button";
 
 export const metadata = {
-  title: "About Me | Niis",
+  title: "About Me | niis",
   description: "Computer Science Student, System Admin & Keyboard Builder.",
 };
 
 export default function AboutPage() {
   return (
-    <div className="min-h-screen bg-background text-foreground selection:bg-primary selection:text-primary-foreground flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <Header />
 
-      <main className="flex-1 container mx-auto px-4 py-24 max-w-4xl">
+      <main className="container mx-auto max-w-4xl flex-1 px-4 py-24">
         <section className="mb-20 space-y-6 animate-in fade-in slide-in-from-bottom-8 duration-700">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-transparent">
-            About Me
+          <h1 className="bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-4xl font-bold tracking-tight text-transparent md:text-5xl">
+            <T k="about.title" />
           </h1>
-          <div className="prose dark:prose-invert prose-lg text-muted-foreground leading-relaxed max-w-none">
+          <div className="prose dark:prose-invert prose-lg max-w-none space-y-4 leading-relaxed text-muted-foreground">
             <p>
-              <strong className="text-foreground">NIIS — Needless to say.</strong> Code speaks for itself.
+              <strong className="text-foreground">
+                <T k="about.tagline" />
+              </strong>{" "}
+              <T k="about.taglineSub" />
             </p>
             <p>
-              I'm Thien, a Computer Science student and full-stack developer. My approach to software is the same as my approach to my daily drivers: cut the bloat, maximize efficiency, and customize everything. This mindset led me down the rabbit hole of <strong className="text-foreground">Arch Linux</strong>, tiling window managers, and building my own ergonomic mechanical keyboards.
+              <T k="about.p1" />
             </p>
             <p>
-              Professionally, I focus on bridging the gap between highly scalable backend services (<strong className="text-foreground">Rust, Spring Boot</strong>) and responsive frontend interfaces. When I build, I aim for minimalism on the surface and robust architecture under the hood.
+              <T k="about.p2" />
             </p>
           </div>
         </section>
 
-        <section className="mb-20 animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200 fill-mode-both">
-          <h2 className="text-2xl font-bold text-foreground mb-8 flex items-center gap-2">
-            <Terminal className="text-green-500" /> Technical Arsenal
+        <section className="mb-20 fill-mode-both animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
+          <h2 className="mb-8 flex items-center gap-2 text-2xl font-bold text-foreground">
+            <Terminal className="text-green-500" />
+            <T k="about.arsenal" />
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-2xl bg-card border border-border hover:border-muted-foreground transition-colors">
-              <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center mb-4 text-blue-400">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-muted-foreground">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-blue-400">
                 <Database size={20} />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Backend & Systems</h3>
-              <p className="text-muted-foreground text-sm mb-4">
-                Building robust services and microservices architectures.
+              <h3 className="mb-2 text-xl font-bold text-foreground">
+                <T k="about.backendTitle" />
+              </h3>
+              <p className="mb-4 text-sm text-muted-foreground">
+                <T k="about.backendDesc" />
               </p>
               <div className="flex flex-wrap gap-2">
-                {["Rust (Axum)", "Java Spring Boot", "PostgreSQL", "Docker", "Kafka"].map(tag => (
-                  <span key={tag} className="px-2 py-1 bg-muted border border-border rounded text-xs text-muted-foreground font-mono">
+                {[
+                  "Rust (Axum)",
+                  "Java Spring Boot",
+                  "PostgreSQL",
+                  "Docker",
+                  "Kafka",
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-border bg-muted px-2 py-1 text-xs text-muted-foreground"
+                  >
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-card border border-border hover:border-muted-foreground transition-colors">
-              <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center mb-4 text-purple-400">
+            <div className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-muted-foreground">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-purple-400">
                 <Layout size={20} />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Frontend & Mobile</h3>
-              <p className="text-muted-foreground text-sm mb-4">
-                Creating responsive and interactive user interfaces.
+              <h3 className="mb-2 text-xl font-bold text-foreground">
+                <T k="about.frontendTitle" />
+              </h3>
+              <p className="mb-4 text-sm text-muted-foreground">
+                <T k="about.frontendDesc" />
               </p>
               <div className="flex flex-wrap gap-2">
-                {["Next.js", "React", "Tailwind CSS", "Kotlin (Jetpack Compose)", "Shadcn UI"].map(tag => (
-                  <span key={tag} className="px-2 py-1 bg-muted border border-border rounded text-xs text-muted-foreground font-mono">
+                {[
+                  "Next.js",
+                  "React",
+                  "Tailwind CSS",
+                  "Kotlin (Jetpack Compose)",
+                  "Shadcn UI",
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-border bg-muted px-2 py-1 text-xs text-muted-foreground"
+                  >
                     {tag}
                   </span>
                 ))}
               </div>
             </div>
 
-            <div className="p-6 rounded-2xl bg-card border border-border hover:border-muted-foreground transition-colors">
-              <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center mb-4 text-yellow-400">
+            <div className="rounded-2xl border border-border bg-card p-6 transition-colors hover:border-muted-foreground">
+              <div className="mb-4 flex h-10 w-10 items-center justify-center rounded-lg bg-muted text-yellow-400">
                 <Wrench size={20} />
               </div>
-              <h3 className="text-xl font-bold text-foreground mb-2">Hardware & Tools</h3>
-              <p className="text-muted-foreground text-sm mb-4">
-                My physical toolkit and workflow optimization.
+              <h3 className="mb-2 text-xl font-bold text-foreground">
+                <T k="about.hardwareTitle" />
+              </h3>
+              <p className="mb-4 text-sm text-muted-foreground">
+                <T k="about.hardwareDesc" />
               </p>
               <div className="flex flex-wrap gap-2">
-                {["Neovim (LazyVim)", "Arch Linux", "ZMK Firmware", "Soldering", "Blender 3D"].map(tag => (
-                  <span key={tag} className="px-2 py-1 bg-muted border border-border rounded text-xs text-muted-foreground font-mono">
+                {[
+                  "Neovim (LazyVim)",
+                  "Arch Linux",
+                  "ZMK Firmware",
+                  "Soldering",
+                  "Blender 3D",
+                ].map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded border border-border bg-muted px-2 py-1 text-xs text-muted-foreground"
+                  >
                     {tag}
                   </span>
                 ))}
@@ -90,12 +129,15 @@ export default function AboutPage() {
           </div>
         </section>
 
-        <section className="text-center py-12 border-t border-border animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300 fill-mode-both">
-          <h2 className="text-3xl font-bold text-foreground mb-6">Let's build something together</h2>
+        <section className="fill-mode-both border-t border-border py-12 text-center animate-in fade-in slide-in-from-bottom-8 duration-700 delay-300">
+          <h2 className="mb-6 text-3xl font-bold text-foreground">
+            <T k="about.ctaTitle" />
+          </h2>
           <div className="flex justify-center gap-4">
             <Link href="mailto:thien070904@gmail.com">
               <Button className="rounded-full px-8">
-                Contact Me <ArrowRight className="ml-2 w-4 h-4" />
+                <T k="about.contactMe" />
+                <ArrowRight className="ml-2 h-4 w-4" />
               </Button>
             </Link>
           </div>

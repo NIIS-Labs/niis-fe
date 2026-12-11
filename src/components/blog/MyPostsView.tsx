@@ -22,6 +22,8 @@ import {
 } from "lucide-react";
 
 import clientApi from "@/lib/clientApi";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { usePageLoader } from "@/components/providers/LoadingProvider";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -59,11 +61,11 @@ type StatusFilter = "all" | "published" | "draft";
 
 const PAGE_LIMIT = 10;
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null, isEn: boolean): string {
   if (!dateStr) return "";
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(isEn ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -88,6 +90,8 @@ function buildPageRange(
 }
 
 export function MyPostsView() {
+  const { locale } = useLanguage();
+  const isEn = locale === "en";
   const [postsData, setPostsData] =
     useState<PaginatedResponse<PostSummary> | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -96,6 +100,12 @@ export function MyPostsView() {
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  usePageLoader(
+    "my-posts",
+    isLoading,
+    isEn ? "Loading your posts..." : "Đang tải bài viết của bạn..."
+  );
   const [togglingId, setTogglingId] = useState<string | null>(null);
 
   // Delete dialog state
@@ -143,7 +153,12 @@ export function MyPostsView() {
       })) as unknown as ApiResponse<PaginatedResponse<PostSummary>>;
 
       if (!res.success) {
-        setError(res.error?.message || "Không thể tải danh sách bài viết.");
+        setError(
+          res.error?.message ||
+            (isEn
+              ? "Could not load your posts."
+              : "Không thể tải danh sách bài viết.")
+        );
         return;
       }
 
@@ -156,12 +171,14 @@ export function MyPostsView() {
       setError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể kết nối đến máy chủ."
+          (isEn
+            ? "Could not connect to server."
+            : "Không thể kết nối đến máy chủ.")
       );
     } finally {
       setIsLoading(false);
     }
-  }, [page]);
+  }, [page, isEn]);
 
   useEffect(() => {
     fetchMyPosts();
@@ -208,7 +225,12 @@ export function MyPostsView() {
       })) as unknown as ApiResponse<Post>;
 
       if (!res.success) {
-        setError(res.error?.message || "Không thể cập nhật trạng thái bài viết.");
+        setError(
+          res.error?.message ||
+            (isEn
+              ? "Could not update post status."
+              : "Không thể cập nhật trạng thái bài viết.")
+        );
         return;
       }
 
@@ -235,7 +257,9 @@ export function MyPostsView() {
       setError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể cập nhật trạng thái."
+          (isEn
+            ? "Could not update status."
+            : "Không thể cập nhật trạng thái.")
       );
     } finally {
       setTogglingId(null);
@@ -277,7 +301,9 @@ export function MyPostsView() {
 
     const trimmedTitle = editTitle.trim();
     if (!trimmedTitle) {
-      setEditError("Tiêu đề không được để trống.");
+      setEditError(
+        isEn ? "Title cannot be empty." : "Tiêu đề không được để trống."
+      );
       return;
     }
 
@@ -300,7 +326,10 @@ export function MyPostsView() {
       )) as unknown as ApiResponse<Post>;
 
       if (!res.success) {
-        setEditError(res.error?.message || "Không thể lưu thay đổi.");
+        setEditError(
+          res.error?.message ||
+            (isEn ? "Could not save changes." : "Không thể lưu thay đổi.")
+        );
         return;
       }
 
@@ -334,12 +363,16 @@ export function MyPostsView() {
         message?: string;
       };
       if (axiosErr.response?.status === 409) {
-        setEditError("Tiêu đề/slug này đã tồn tại. Vui lòng chọn tiêu đề khác.");
+        setEditError(
+          isEn
+            ? "A post with this title/slug already exists. Please choose another title."
+            : "Tiêu đề/slug này đã tồn tại. Vui lòng chọn tiêu đề khác."
+        );
       } else {
         setEditError(
           axiosErr.response?.data?.error?.message ||
             axiosErr.message ||
-            "Không thể lưu thay đổi."
+            (isEn ? "Could not save changes." : "Không thể lưu thay đổi.")
         );
       }
     } finally {
@@ -370,7 +403,7 @@ export function MyPostsView() {
       setError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể xóa bài viết."
+          (isEn ? "Could not delete post." : "Không thể xóa bài viết.")
       );
     } finally {
       setIsDeleting(false);
@@ -394,14 +427,22 @@ export function MyPostsView() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div
           role="group"
-          aria-label="Lọc theo trạng thái bài viết"
+          aria-label={isEn ? "Filter by status" : "Lọc theo trạng thái bài viết"}
           className="inline-flex w-fit items-center gap-0.5 rounded-full border border-border/70 bg-muted/50 p-1"
         >
           {(
             [
-              { key: "all", label: "Tất cả", count: counts.all },
-              { key: "published", label: "Đã xuất bản", count: counts.published },
-              { key: "draft", label: "Bản nháp", count: counts.draft },
+              { key: "all", label: isEn ? "All" : "Tất cả", count: counts.all },
+              {
+                key: "published",
+                label: isEn ? "Published" : "Đã xuất bản",
+                count: counts.published,
+              },
+              {
+                key: "draft",
+                label: isEn ? "Drafts" : "Bản nháp",
+                count: counts.draft,
+              },
             ] as const
           ).map((tab) => {
             const active = statusFilter === tab.key;
@@ -440,7 +481,11 @@ export function MyPostsView() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm trong bài viết của bạn..."
+            placeholder={
+              isEn
+                ? "Search your posts..."
+                : "Tìm trong bài viết của bạn..."
+            }
             className="h-9 rounded-full bg-muted/40 pl-9 pr-8 text-sm"
           />
           {searchQuery && (
@@ -450,7 +495,7 @@ export function MyPostsView() {
               size="icon-xs"
               onClick={() => setSearchQuery("")}
               className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full text-muted-foreground"
-              aria-label="Xóa từ khóa"
+              aria-label={isEn ? "Clear keyword" : "Xóa từ khóa"}
             >
               <X className="size-3.5" />
             </Button>
@@ -475,27 +520,14 @@ export function MyPostsView() {
             className="rounded-full text-destructive hover:text-destructive"
           >
             <RefreshCw className="size-3" />
-            Thử lại
+            {isEn ? "Retry" : "Thử lại"}
           </Button>
         </div>
       )}
 
       {/* List Content */}
       {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 4 }).map((_, idx) => (
-            <Card key={idx} className="border-border/60 p-4">
-              <div className="flex items-center gap-4">
-                <div className="hidden h-20 w-28 shrink-0 animate-pulse rounded-lg bg-muted sm:block" />
-                <div className="flex-1 space-y-2.5">
-                  <div className="h-4 w-24 animate-pulse rounded-full bg-muted" />
-                  <div className="h-5 w-2/3 animate-pulse rounded bg-muted" />
-                  <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+        <div className="min-h-[360px]" aria-hidden="true" />
       ) : filteredPosts.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed p-12 text-center">
           <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -504,19 +536,27 @@ export function MyPostsView() {
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
               {statusFilter === "draft"
-                ? "Bạn chưa có bản nháp nào"
+                ? isEn
+                  ? "No drafts yet"
+                  : "Bạn chưa có bản nháp nào"
                 : statusFilter === "published"
-                  ? "Bạn chưa xuất bản bài viết nào"
-                  : "Bạn chưa có bài viết nào"}
+                  ? isEn
+                    ? "No published posts yet"
+                    : "Bạn chưa xuất bản bài viết nào"
+                  : isEn
+                    ? "You don't have any posts yet"
+                    : "Bạn chưa có bài viết nào"}
             </p>
             <p className="text-xs text-muted-foreground">
-              Bắt đầu viết bài mới bằng Markdown để chia sẻ với mọi người.
+              {isEn
+                ? "Start writing a new Markdown post to share with others."
+                : "Bắt đầu viết bài mới bằng Markdown để chia sẻ với mọi người."}
             </p>
           </div>
           <Button size="sm" className="mt-1 rounded-full px-4" asChild>
             <Link href="/blog/new">
               <PenSquare className="size-3.5" />
-              Viết bài đầu tiên
+              {isEn ? "Write first post" : "Viết bài đầu tiên"}
             </Link>
           </Button>
         </Card>
@@ -570,7 +610,13 @@ export function MyPostsView() {
                             isPublished ? "bg-emerald-500" : "bg-amber-500"
                           )}
                         />
-                        {isPublished ? "Đã xuất bản" : "Bản nháp"}
+                        {isPublished
+                          ? isEn
+                            ? "Published"
+                            : "Đã xuất bản"
+                          : isEn
+                            ? "Draft"
+                            : "Bản nháp"}
                       </Badge>
 
                       {categoryName && (
@@ -584,7 +630,7 @@ export function MyPostsView() {
 
                       <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                         <CalendarDays className="size-3" />
-                        {formatDate(post.updated_at || post.created_at)}
+                        {formatDate(post.updated_at || post.created_at, isEn)}
                       </span>
                     </div>
 
@@ -637,7 +683,15 @@ export function MyPostsView() {
                       ) : (
                         <Globe className="size-3.5" />
                       )}
-                      <span>{isPublished ? "Ẩn về nháp" : "Xuất bản"}</span>
+                      <span>
+                        {isPublished
+                          ? isEn
+                            ? "Unpublish"
+                            : "Ẩn về nháp"
+                          : isEn
+                            ? "Publish"
+                            : "Xuất bản"}
+                      </span>
                     </Button>
 
                     {isPublished && (
@@ -645,12 +699,14 @@ export function MyPostsView() {
                         variant="ghost"
                         size="icon-sm"
                         className="rounded-full text-muted-foreground hover:text-foreground"
-                        title="Xem bài viết"
+                        title={isEn ? "View post" : "Xem bài viết"}
                         asChild
                       >
                         <Link href={`/blog/${post.slug}`}>
                           <ExternalLink className="size-4" />
-                          <span className="sr-only">Xem bài viết</span>
+                          <span className="sr-only">
+                            {isEn ? "View post" : "Xem bài viết"}
+                          </span>
                         </Link>
                       </Button>
                     )}
@@ -661,10 +717,12 @@ export function MyPostsView() {
                       size="icon-sm"
                       onClick={() => void openEditDialog(post)}
                       className="rounded-full text-muted-foreground hover:text-foreground"
-                      title="Chỉnh sửa"
+                      title={isEn ? "Edit" : "Chỉnh sửa"}
                     >
                       <Pencil className="size-4" />
-                      <span className="sr-only">Chỉnh sửa</span>
+                      <span className="sr-only">
+                        {isEn ? "Edit" : "Chỉnh sửa"}
+                      </span>
                     </Button>
 
                     <Button
@@ -673,10 +731,12 @@ export function MyPostsView() {
                       size="icon-sm"
                       onClick={() => setDeletingPost(post)}
                       className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                      title="Xóa bài viết"
+                      title={isEn ? "Delete post" : "Xóa bài viết"}
                     >
                       <Trash2 className="size-4" />
-                      <span className="sr-only">Xóa bài viết</span>
+                      <span className="sr-only">
+                        {isEn ? "Delete post" : "Xóa bài viết"}
+                      </span>
                     </Button>
                   </div>
                 </div>
@@ -756,9 +816,13 @@ export function MyPostsView() {
       >
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>Chỉnh sửa bài viết</DialogTitle>
+            <DialogTitle>
+              {isEn ? "Edit post" : "Chỉnh sửa bài viết"}
+            </DialogTitle>
             <DialogDescription>
-              Cập nhật thông tin hoặc trạng thái xuất bản của bài viết.
+              {isEn
+                ? "Update post details or publishing status."
+                : "Cập nhật thông tin hoặc trạng thái xuất bản của bài viết."}
             </DialogDescription>
           </DialogHeader>
 
@@ -774,7 +838,9 @@ export function MyPostsView() {
 
             <FieldGroup className="gap-4">
               <Field>
-                <FieldLabel htmlFor="edit-post-title">Tiêu đề</FieldLabel>
+                <FieldLabel htmlFor="edit-post-title">
+                  {isEn ? "Title" : "Tiêu đề"}
+                </FieldLabel>
                 <Input
                   id="edit-post-title"
                   value={editTitle}
@@ -785,14 +851,18 @@ export function MyPostsView() {
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="edit-post-category">Danh mục</FieldLabel>
+                <FieldLabel htmlFor="edit-post-category">
+                  {isEn ? "Category" : "Danh mục"}
+                </FieldLabel>
                 <select
                   id="edit-post-category"
                   value={editCategoryId}
                   onChange={(e) => setEditCategoryId(e.target.value)}
                   className="h-9 w-full rounded-md border border-input bg-background px-3 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
                 >
-                  <option value="">Giữ nguyên / Không chọn</option>
+                  <option value="">
+                    {isEn ? "Keep unchanged / None" : "Giữ nguyên / Không chọn"}
+                  </option>
                   {categories.map((cat) => (
                     <option key={cat.id} value={cat.id}>
                       {cat.name}
@@ -802,7 +872,9 @@ export function MyPostsView() {
               </Field>
 
               <Field>
-                <FieldLabel htmlFor="edit-post-cover">URL ảnh bìa</FieldLabel>
+                <FieldLabel htmlFor="edit-post-cover">
+                  {isEn ? "Cover image URL" : "URL ảnh bìa"}
+                </FieldLabel>
                 <Input
                   id="edit-post-cover"
                   type="url"
@@ -810,7 +882,9 @@ export function MyPostsView() {
                   onChange={(e) => setEditCoverUrl(e.target.value)}
                   placeholder={
                     editCoverUrl.startsWith("data:")
-                      ? "Đang dùng ảnh tải lên (dán URL mới nếu muốn đổi)"
+                      ? isEn
+                        ? "Using uploaded image (paste a new URL to replace)"
+                        : "Đang dùng ảnh tải lên (dán URL mới nếu muốn đổi)"
                       : "https://images.unsplash.com/..."
                   }
                 />
@@ -819,13 +893,15 @@ export function MyPostsView() {
               {isLoadingEditContent ? (
                 <div className="flex items-center gap-2 py-2 text-xs text-muted-foreground">
                   <Loader2 className="size-3.5 animate-spin" />
-                  Đang tải nội dung Markdown...
+                  {isEn
+                    ? "Loading Markdown content..."
+                    : "Đang tải nội dung Markdown..."}
                 </div>
               ) : (
                 canEditContent && (
                   <Field>
                     <FieldLabel htmlFor="edit-post-content">
-                      Nội dung Markdown
+                      {isEn ? "Markdown content" : "Nội dung Markdown"}
                     </FieldLabel>
                     <textarea
                       id="edit-post-content"
@@ -840,15 +916,19 @@ export function MyPostsView() {
 
               <div className="flex items-center justify-between rounded-lg border border-border/70 bg-muted/30 px-3.5 py-2.5">
                 <div className="space-y-0.5">
-                  <p className="text-sm font-medium">Xuất bản công khai</p>
+                  <p className="text-sm font-medium">
+                    {isEn ? "Publish publicly" : "Xuất bản công khai"}
+                  </p>
                   <p className="text-xs text-muted-foreground">
-                    Bật để hiển thị bài viết trên trang /blog.
+                    {isEn
+                      ? "Enable to display this post on /blog."
+                      : "Bật để hiển thị bài viết trên trang /blog."}
                   </p>
                 </div>
                 <Switch
                   checked={editPublished}
                   onCheckedChange={setEditPublished}
-                  aria-label="Xuất bản công khai"
+                  aria-label={isEn ? "Publish publicly" : "Xuất bản công khai"}
                 />
               </div>
             </FieldGroup>
@@ -861,7 +941,7 @@ export function MyPostsView() {
                 disabled={isSavingEdit}
                 className="rounded-full"
               >
-                Hủy
+                {isEn ? "Cancel" : "Hủy"}
               </Button>
               <Button
                 type="submit"
@@ -871,8 +951,10 @@ export function MyPostsView() {
                 {isSavingEdit ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Đang lưu...
+                    {isEn ? "Saving..." : "Đang lưu..."}
                   </>
+                ) : isEn ? (
+                  "Save changes"
                 ) : (
                   "Lưu thay đổi"
                 )}
@@ -891,13 +973,27 @@ export function MyPostsView() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Xóa bài viết?</DialogTitle>
+            <DialogTitle>
+              {isEn ? "Delete post?" : "Xóa bài viết?"}
+            </DialogTitle>
             <DialogDescription>
-              Bạn có chắc muốn xóa{" "}
-              <span className="font-medium text-foreground">
-                &ldquo;{deletingPost?.title}&rdquo;
-              </span>
-              ? Hành động này không thể hoàn tác.
+              {isEn ? (
+                <>
+                  Are you sure you want to delete{" "}
+                  <span className="font-medium text-foreground">
+                    &ldquo;{deletingPost?.title}&rdquo;
+                  </span>
+                  ? This action cannot be undone.
+                </>
+              ) : (
+                <>
+                  Bạn có chắc muốn xóa{" "}
+                  <span className="font-medium text-foreground">
+                    &ldquo;{deletingPost?.title}&rdquo;
+                  </span>
+                  ? Hành động này không thể hoàn tác.
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -908,7 +1004,7 @@ export function MyPostsView() {
               disabled={isDeleting}
               className="rounded-full"
             >
-              Hủy
+              {isEn ? "Cancel" : "Hủy"}
             </Button>
             <Button
               type="button"
@@ -920,8 +1016,10 @@ export function MyPostsView() {
               {isDeleting ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  Đang xóa...
+                  {isEn ? "Deleting..." : "Đang xóa..."}
                 </>
+              ) : isEn ? (
+                "Delete permanently"
               ) : (
                 "Xóa vĩnh viễn"
               )}

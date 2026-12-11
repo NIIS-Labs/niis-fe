@@ -3,6 +3,7 @@ import Link from "next/link";
 import { FileText, PenSquare } from "lucide-react";
 
 import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
 import { PostListView } from "@/components/blog/PostListView";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth-actions";
@@ -24,12 +25,10 @@ export default async function BlogPage() {
         <section className="mb-12 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-3">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Bài viết
+              <T k="blog.title" />
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Khám phá các bài viết, ghi chép kỹ thuật và chia sẻ kinh nghiệm
-              mới nhất. Chuyển đổi linh hoạt giữa chế độ lưới, danh sách dọc
-              hoặc cuộn ngang.
+              <T k="blog.subtitle" />
             </p>
           </div>
 
@@ -43,13 +42,13 @@ export default async function BlogPage() {
               >
                 <Link href="/blog/me">
                   <FileText className="size-3.5" />
-                  Bài của tôi
+                  <T k="blog.myPosts" />
                 </Link>
               </Button>
               <Button size="sm" className="rounded-full px-4" asChild>
                 <Link href="/blog/new">
                   <PenSquare className="size-3.5" />
-                  Viết bài
+                  <T k="blog.writePost" />
                 </Link>
               </Button>
             </div>

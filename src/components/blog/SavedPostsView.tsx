@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AlertCircle, Bookmark, RefreshCw } from "lucide-react";
 
 import { PostCard } from "@/components/blog/PostCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { usePageLoader } from "@/components/providers/LoadingProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -22,10 +24,18 @@ import type { ApiResponse, PaginatedResponse, PostSummary } from "@/types";
 const PAGE_LIMIT = 12;
 
 export function SavedPostsView() {
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PaginatedResponse<PostSummary> | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  usePageLoader(
+    "saved-posts",
+    loading,
+    isEn ? "Loading saved posts..." : "Đang tải bài đã lưu..."
+  );
 
   const fetchSaved = useCallback(async () => {
     setLoading(true);
@@ -38,33 +48,30 @@ export function SavedPostsView() {
       if (res.success) {
         setData(res.data);
       } else {
-        setError(res.error?.message || "Không thể tải danh sách bài đã lưu.");
+        setError(
+          res.error?.message ||
+            (isEn
+              ? "Unable to load saved posts."
+              : "Không thể tải danh sách bài đã lưu.")
+        );
       }
     } catch {
-      setError("Không thể kết nối đến máy chủ.");
+      setError(
+        isEn
+          ? "Unable to connect to the server."
+          : "Không thể kết nối đến máy chủ."
+      );
     } finally {
       setLoading(false);
     }
-  }, [page]);
+  }, [page, isEn]);
 
   useEffect(() => {
     void fetchSaved();
   }, [fetchSaved]);
 
   if (loading) {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 6 }).map((_, idx) => (
-          <Card key={idx} className="overflow-hidden border-border/60 py-0">
-            <div className="aspect-[16/9] w-full animate-pulse bg-muted" />
-            <div className="space-y-3 p-4">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-muted" />
-              <div className="h-3.5 w-1/2 animate-pulse rounded bg-muted" />
-            </div>
-          </Card>
-        ))}
-      </div>
-    );
+    return <div className="min-h-[360px]" aria-hidden="true" />;
   }
 
   if (error) {
@@ -81,7 +88,7 @@ export function SavedPostsView() {
           className="rounded-full"
         >
           <RefreshCw className="size-3.5" />
-          Thử lại
+          {t.blog.retry}
         </Button>
       </Card>
     );
@@ -98,14 +105,14 @@ export function SavedPostsView() {
         </div>
         <div className="space-y-1">
           <p className="text-sm font-medium text-foreground">
-            Bạn chưa lưu bài viết nào
+            {t.saved.emptyTitle}
           </p>
           <p className="text-xs text-muted-foreground">
-            Bấm biểu tượng dấu trang ở các bài viết yêu thích để đọc lại sau.
+            {t.saved.emptyDesc}
           </p>
         </div>
         <Button size="sm" variant="outline" className="mt-1 rounded-full" asChild>
-          <Link href="/blog">Khám phá bài viết</Link>
+          <Link href="/blog">{t.saved.explore}</Link>
         </Button>
       </Card>
     );

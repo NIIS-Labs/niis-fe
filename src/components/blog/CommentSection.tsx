@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -37,17 +38,17 @@ function getInitials(name: string): string {
   return name.slice(0, 2).toUpperCase() || "U";
 }
 
-function formatRelativeTime(iso: string | null): string {
+function formatRelativeTime(iso: string | null, isEn: boolean): string {
   if (!iso) return "";
   const time = new Date(iso).getTime();
   if (Number.isNaN(time)) return "";
   const diffSec = Math.max(0, Math.floor((Date.now() - time) / 1000));
-  if (diffSec < 60) return "Vừa xong";
+  if (diffSec < 60) return isEn ? "Just now" : "Vừa xong";
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
+  if (diffMin < 60) return isEn ? `${diffMin}m ago` : `${diffMin} phút trước`;
   const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} giờ trước`;
-  return new Date(iso).toLocaleDateString("vi-VN", {
+  if (diffHour < 24) return isEn ? `${diffHour}h ago` : `${diffHour} giờ trước`;
+  return new Date(iso).toLocaleDateString(isEn ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -69,7 +70,7 @@ function useMaxVisualDepth(): number {
   return maxDepth;
 }
 
-async function uploadCommentImage(file: File): Promise<string> {
+async function uploadCommentImage(file: File, isEn: boolean): Promise<string> {
   const { blob, contentType, extension } = await compressImageToBlob(file, 1200, 0.78);
   const formData = new FormData();
   formData.append(
@@ -83,7 +84,9 @@ async function uploadCommentImage(file: File): Promise<string> {
   )) as unknown as ApiResponse<{ url: string }>;
 
   if (!res.success) {
-    throw new Error(res.error?.message || "Không thể tải ảnh lên");
+    throw new Error(
+      res.error?.message || (isEn ? "Could not upload image" : "Không thể tải ảnh lên")
+    );
   }
   return res.data.url;
 }
@@ -121,6 +124,8 @@ function CommentNode({
   onCommentCountDelta,
 }: CommentNodeProps) {
   const { user, isAdmin } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
   const replyFileInputRef = useRef<HTMLInputElement>(null);
 
   const [repliesOpen, setRepliesOpen] = useState(false);
@@ -163,15 +168,18 @@ function CommentNode({
           setRepliesPage(res.data.page);
           setRepliesTotalPages(res.data.total_pages);
         } else {
-          setActionError(res.error?.message || "Không thể tải phản hồi");
+          setActionError(
+            res.error?.message ||
+              (isEn ? "Could not load replies" : "Không thể tải phản hồi")
+          );
         }
       } catch {
-        setActionError("Không thể tải phản hồi");
+        setActionError(isEn ? "Could not load replies" : "Không thể tải phản hồi");
       } finally {
         setLoadingReplies(false);
       }
     },
-    [comment.id]
+    [comment.id, isEn]
   );
 
   const handleToggleReplies = () => {
@@ -189,10 +197,16 @@ function CommentNode({
     setUploadingReplyImage(true);
     setActionError(null);
     try {
-      const url = await uploadCommentImage(file);
+      const url = await uploadCommentImage(file, isEn);
       setReplyImageUrl(url);
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Không thể tải ảnh lên");
+      setActionError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not upload image"
+            : "Không thể tải ảnh lên"
+      );
     } finally {
       setUploadingReplyImage(false);
     }
@@ -235,10 +249,13 @@ function CommentNode({
           }
         }
       } else {
-        setActionError(res.error?.message || "Không thể gửi phản hồi");
+        setActionError(
+          res.error?.message ||
+            (isEn ? "Could not post reply" : "Không thể gửi phản hồi")
+        );
       }
     } catch {
-      setActionError("Không thể gửi phản hồi");
+      setActionError(isEn ? "Could not post reply" : "Không thể gửi phản hồi");
     } finally {
       setSubmittingReply(false);
     }
@@ -260,10 +277,15 @@ function CommentNode({
         onUpdateNode(res.data);
         setEditing(false);
       } else {
-        setActionError(res.error?.message || "Không thể cập nhật bình luận");
+        setActionError(
+          res.error?.message ||
+            (isEn ? "Could not update comment" : "Không thể cập nhật bình luận")
+        );
       }
     } catch {
-      setActionError("Không thể cập nhật bình luận");
+      setActionError(
+        isEn ? "Could not update comment" : "Không thể cập nhật bình luận"
+      );
     } finally {
       setSubmittingEdit(false);
     }
@@ -279,7 +301,7 @@ function CommentNode({
         onUpdateNode({
           ...comment,
           is_deleted: true,
-          content: "[Bình luận đã bị xóa]",
+          content: isEn ? "[Comment deleted]" : "[Bình luận đã bị xóa]",
           image_url: null,
           author_name: "[deleted]",
         });
@@ -288,7 +310,9 @@ function CommentNode({
         onCommentCountDelta(-1);
       }
     } catch {
-      setActionError("Không thể xóa bình luận");
+      setActionError(
+        isEn ? "Could not delete comment" : "Không thể xóa bình luận"
+      );
     } finally {
       setDeleting(false);
     }
@@ -368,7 +392,7 @@ function CommentNode({
               )}
               {comment.created_at && (
                 <span className="shrink-0 text-[10px] text-muted-foreground">
-                  · {formatRelativeTime(comment.created_at)}
+                  · {formatRelativeTime(comment.created_at, isEn)}
                 </span>
               )}
             </div>
@@ -383,8 +407,8 @@ function CommentNode({
                       setEditing(true);
                     }}
                     className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-accent hover:text-foreground"
-                    title="Sửa bình luận"
-                    aria-label="Sửa bình luận"
+                    title={t.comments.edit}
+                    aria-label={t.comments.edit}
                   >
                     <Pencil className="size-3" />
                   </button>
@@ -395,8 +419,8 @@ function CommentNode({
                     onClick={() => void handleDelete()}
                     disabled={deleting}
                     className="cursor-pointer rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-40"
-                    title="Xóa bình luận"
-                    aria-label="Xóa bình luận"
+                    title={t.comments.delete}
+                    aria-label={t.comments.delete}
                   >
                     <Trash2 className="size-3" />
                   </button>
@@ -422,7 +446,7 @@ function CommentNode({
                   onClick={() => setEditing(false)}
                   className="h-6 px-2 text-[11px]"
                 >
-                  Hủy
+                  {t.comments.cancel}
                 </Button>
                 <Button
                   type="submit"
@@ -435,7 +459,7 @@ function CommentNode({
                   ) : (
                     <Check className="size-3" />
                   )}
-                  Lưu
+                  {t.comments.save}
                 </Button>
               </div>
             </form>
@@ -450,7 +474,9 @@ function CommentNode({
                       : "text-foreground/90"
                   )}
                 >
-                  {comment.content}
+                  {comment.is_deleted && isEn
+                    ? "[Comment deleted]"
+                    : comment.content}
                 </p>
               )}
 
@@ -460,12 +486,12 @@ function CommentNode({
                   target="_blank"
                   rel="noopener noreferrer"
                   className="mt-1.5 inline-block overflow-hidden rounded-lg border border-border/70 bg-background/60 transition-opacity hover:opacity-90"
-                  title="Bấm để xem ảnh gốc"
+                  title={isEn ? "Click to view full image" : "Bấm để xem ảnh gốc"}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={comment.image_url}
-                    alt="Ảnh đính kèm bình luận"
+                    alt={t.comments.imageAttached}
                     loading="lazy"
                     className="max-h-52 w-auto max-w-full object-contain"
                   />
@@ -488,7 +514,7 @@ function CommentNode({
                   className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <CornerDownRight className="size-3" />
-                  Trả lời
+                  {t.comments.reply}
                 </button>
               )}
 
@@ -499,7 +525,7 @@ function CommentNode({
                     onClick={() => onFocusThread(comment)}
                     className="inline-flex cursor-pointer items-center gap-1 text-[11px] font-medium text-primary hover:underline"
                   >
-                    Tiếp tục luồng này ({comment.reply_count})
+                    {t.comments.continueThread} ({comment.reply_count})
                     <ArrowRight className="size-3" />
                   </button>
                 ) : (
@@ -511,12 +537,13 @@ function CommentNode({
                     {repliesOpen ? (
                       <>
                         <ChevronUp className="size-3" />
-                        Ẩn phản hồi
+                        {t.comments.hideReplies}
                       </>
                     ) : (
                       <>
                         <ChevronDown className="size-3" />
-                        Xem {comment.reply_count} phản hồi
+                        {t.comments.viewPrefix} {comment.reply_count}{" "}
+                        {t.comments.viewReplies}
                       </>
                     )}
                   </button>
@@ -535,14 +562,14 @@ function CommentNode({
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={replyImageUrl}
-                    alt="Xem trước ảnh phản hồi"
+                    alt={t.comments.imageAttached}
                     className="max-h-24 rounded-lg border border-border/70 object-contain"
                   />
                   <button
                     type="button"
                     onClick={() => setReplyImageUrl(null)}
                     className="absolute -top-1.5 -right-1.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
-                    aria-label="Gỡ ảnh"
+                    aria-label={isEn ? "Remove image" : "Gỡ ảnh"}
                   >
                     <X className="size-3" />
                   </button>
@@ -568,8 +595,8 @@ function CommentNode({
                   onClick={() => replyFileInputRef.current?.click()}
                   disabled={uploadingReplyImage}
                   className="size-7 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-                  title="Đính kèm ảnh (hoặc Ctrl+V)"
-                  aria-label="Đính kèm ảnh"
+                  title={t.comments.attachImage}
+                  aria-label={t.comments.attachImage}
                 >
                   {uploadingReplyImage ? (
                     <Loader2 className="size-3.5 animate-spin" />
@@ -593,7 +620,7 @@ function CommentNode({
                       void handleSubmitReply(e);
                     }
                   }}
-                  placeholder={`Trả lời ${comment.author_name}... (Ctrl+V để dán ảnh)`}
+                  placeholder={`${t.comments.replyPlaceholder} ${comment.author_name}... ${t.comments.pasteHint}`}
                   rows={2}
                   className="max-h-24 flex-1 resize-none rounded-lg border border-border/80 bg-background px-2.5 py-1.5 text-xs focus:border-ring focus:outline-none"
                   autoFocus
@@ -607,7 +634,7 @@ function CommentNode({
                     uploadingReplyImage
                   }
                   className="size-7 shrink-0 rounded-full"
-                  aria-label="Gửi phản hồi"
+                  aria-label={t.comments.reply}
                 >
                   {submittingReply ? (
                     <Loader2 className="size-3 animate-spin" />
@@ -627,8 +654,8 @@ function CommentNode({
           <button
             type="button"
             onClick={() => setRepliesOpen(false)}
-            aria-label="Thu gọn nhánh bình luận"
-            title="Thu gọn nhánh"
+            aria-label={isEn ? "Collapse thread" : "Thu gọn nhánh bình luận"}
+            title={isEn ? "Collapse thread" : "Thu gọn nhánh"}
             className="group/line flex w-3 shrink-0 cursor-pointer justify-center py-1"
           >
             <span className="h-full w-0.5 rounded-full bg-border/70 transition-colors group-hover/line:bg-primary" />
@@ -638,7 +665,7 @@ function CommentNode({
             {loadingReplies && replies.length === 0 ? (
               <div className="flex items-center gap-1.5 py-2 text-[11px] text-muted-foreground">
                 <Loader2 className="size-3 animate-spin" />
-                Đang tải phản hồi...
+                {t.comments.loadingReplies}
               </div>
             ) : (
               replies.map((reply) => (
@@ -664,7 +691,7 @@ function CommentNode({
                 className="inline-flex cursor-pointer items-center gap-1.5 py-1 text-[11px] font-medium text-primary hover:underline disabled:opacity-50"
               >
                 {loadingReplies && <Loader2 className="size-3 animate-spin" />}
-                Tải thêm phản hồi
+                {t.comments.loadMoreReplies}
               </button>
             )}
           </div>
@@ -688,6 +715,8 @@ export function CommentSection({
   onCommentCountDelta,
 }: CommentSectionProps) {
   const { user } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
   const maxVisualDepth = useMaxVisualDepth();
   const rootFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -725,15 +754,20 @@ export function CommentSection({
           setPage(res.data.page);
           setTotalPages(res.data.total_pages);
         } else {
-          setError(res.error?.message || "Không thể tải bình luận");
+          setError(
+            res.error?.message ||
+              (isEn ? "Could not load comments" : "Không thể tải bình luận")
+          );
         }
       } catch {
-        setError("Không thể kết nối đến máy chủ");
+        setError(
+          isEn ? "Could not connect to server" : "Không thể kết nối đến máy chủ"
+        );
       } finally {
         setLoading(false);
       }
     },
-    [postId]
+    [postId, isEn]
   );
 
   useEffect(() => {
@@ -744,10 +778,16 @@ export function CommentSection({
     setUploadingImage(true);
     setError(null);
     try {
-      const url = await uploadCommentImage(file);
+      const url = await uploadCommentImage(file, isEn);
       setComposerImageUrl(url);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Không thể tải ảnh lên");
+      setError(
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not upload image"
+            : "Không thể tải ảnh lên"
+      );
     } finally {
       setUploadingImage(false);
     }
@@ -787,10 +827,13 @@ export function CommentSection({
           );
         }
       } else {
-        setError(res.error?.message || "Không thể gửi bình luận");
+        setError(
+          res.error?.message ||
+            (isEn ? "Could not post comment" : "Không thể gửi bình luận")
+        );
       }
     } catch {
-      setError("Không thể gửi bình luận");
+      setError(isEn ? "Could not post comment" : "Không thể gửi bình luận");
     } finally {
       setSubmitting(false);
     }
@@ -808,7 +851,7 @@ export function CommentSection({
 
   return (
     <section
-      aria-label="Hộp bình luận"
+      aria-label={t.comments.title}
       className="fixed right-4 bottom-16 z-50 flex w-[min(440px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-200 lg:bottom-5"
     >
       {/* Header */}
@@ -821,17 +864,19 @@ export function CommentSection({
               className="inline-flex cursor-pointer items-center gap-1 rounded-full px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-accent"
             >
               <ArrowLeft className="size-3.5" />
-              Quay lại
+              {t.comments.back}
             </button>
           ) : (
             <MessageCircle className="size-4 shrink-0 text-muted-foreground" />
           )}
           <h3 className="truncate text-sm font-semibold">
             {focusedComment ? (
-              <span>Luồng của {focusedComment.author_name}</span>
+              <span>
+                {t.comments.threadOf} {focusedComment.author_name}
+              </span>
             ) : (
               <>
-                Bình luận{" "}
+                {t.comments.title}{" "}
                 <span className="font-normal text-muted-foreground">
                   ({totalComments})
                 </span>
@@ -845,7 +890,7 @@ export function CommentSection({
           size="icon-xs"
           onClick={onClose}
           className="rounded-full text-muted-foreground hover:text-foreground"
-          aria-label="Đóng hộp bình luận"
+          aria-label={isEn ? "Close comments" : "Đóng hộp bình luận"}
         >
           <X className="size-3.5" />
         </Button>
@@ -857,11 +902,11 @@ export function CommentSection({
           <div className="flex items-center gap-1.5 text-[11px] font-semibold text-foreground">
             <span>{focusedComment.author_name}</span>
             <span className="font-normal text-muted-foreground">
-              (Tầng {focusedComment.depth})
+              ({t.comments.level} {focusedComment.depth})
             </span>
           </div>
           <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">
-            {focusedComment.content || "[Ảnh đính kèm]"}
+            {focusedComment.content || t.comments.imageAttached}
           </p>
         </div>
       )}
@@ -871,7 +916,7 @@ export function CommentSection({
         {loading && comments.length === 0 ? (
           <div className="flex h-36 items-center justify-center gap-2 text-xs text-muted-foreground">
             <Loader2 className="size-4 animate-spin" />
-            Đang tải bình luận...
+            {t.comments.loading}
           </div>
         ) : error && comments.length === 0 ? (
           <div className="flex h-36 flex-col items-center justify-center gap-2 text-center">
@@ -883,19 +928,17 @@ export function CommentSection({
               onClick={() => void loadList(1, false, focusedComment?.id ?? null)}
               className="rounded-full"
             >
-              Thử lại
+              {t.blog.retry}
             </Button>
           </div>
         ) : comments.length === 0 ? (
           <div className="flex h-36 flex-col items-center justify-center gap-1.5 text-center">
             <MessageCircle className="size-6 text-muted-foreground/40" />
             <p className="text-xs font-medium text-foreground/80">
-              {focusedComment
-                ? "Chưa có phản hồi nào"
-                : "Chưa có bình luận nào"}
+              {focusedComment ? t.comments.emptyReplies : t.comments.empty}
             </p>
             <p className="text-[11px] text-muted-foreground">
-              Hãy là người đầu tiên chia sẻ suy nghĩ của bạn.
+              {t.comments.emptyHint}
             </p>
           </div>
         ) : (
@@ -929,7 +972,7 @@ export function CommentSection({
                   className="rounded-full text-xs text-primary"
                 >
                   {loading && <Loader2 className="size-3 animate-spin" />}
-                  Tải thêm bình luận
+                  {t.comments.loadMore}
                 </Button>
               </div>
             )}
@@ -952,14 +995,14 @@ export function CommentSection({
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={composerImageUrl}
-                  alt="Xem trước ảnh đính kèm"
+                  alt={t.comments.imageAttached}
                   className="max-h-24 rounded-lg border border-border/70 object-contain"
                 />
                 <button
                   type="button"
                   onClick={() => setComposerImageUrl(null)}
                   className="absolute -top-1.5 -right-1.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-destructive text-destructive-foreground shadow"
-                  aria-label="Gỡ ảnh"
+                  aria-label={isEn ? "Remove image" : "Gỡ ảnh"}
                 >
                   <X className="size-3" />
                 </button>
@@ -985,8 +1028,8 @@ export function CommentSection({
                 onClick={() => rootFileInputRef.current?.click()}
                 disabled={uploadingImage}
                 className="size-9 shrink-0 rounded-full text-muted-foreground hover:text-foreground"
-                title="Đính kèm ảnh (hoặc Ctrl+V)"
-                aria-label="Đính kèm ảnh"
+                title={t.comments.attachImage}
+                aria-label={t.comments.attachImage}
               >
                 {uploadingImage ? (
                   <Loader2 className="size-4 animate-spin" />
@@ -1012,8 +1055,8 @@ export function CommentSection({
                 }}
                 placeholder={
                   focusedComment
-                    ? `Trả lời ${focusedComment.author_name}... (Ctrl+V dán ảnh)`
-                    : "Viết bình luận... (Ctrl+V để dán ảnh)"
+                    ? `${t.comments.replyPlaceholder} ${focusedComment.author_name}... ${t.comments.pasteHint}`
+                    : t.comments.placeholder
                 }
                 rows={2}
                 className="max-h-24 flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-xs leading-relaxed focus:border-ring focus:outline-none"
@@ -1027,7 +1070,7 @@ export function CommentSection({
                   uploadingImage
                 }
                 className="size-9 shrink-0 rounded-full"
-                aria-label="Gửi bình luận"
+                aria-label={t.comments.title}
               >
                 {submitting ? (
                   <Loader2 className="size-3.5 animate-spin" />
@@ -1040,10 +1083,10 @@ export function CommentSection({
         ) : (
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="text-muted-foreground">
-              Đăng nhập để tham gia bình luận
+              {t.comments.loginPrompt}
             </span>
             <Button size="xs" className="rounded-full px-3" asChild>
-              <Link href="/auth/login">Đăng nhập</Link>
+              <Link href="/auth/login">{t.nav.login}</Link>
             </Button>
           </div>
         )}

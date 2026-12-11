@@ -46,6 +46,8 @@ import {
 import clientApi from "@/lib/clientApi";
 import { compressImageToDataUrl } from "@/lib/image-utils";
 import { MarkdownRenderer } from "@/components/blog/MarkdownRenderer";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -149,123 +151,169 @@ function countWords(text: string): number {
 
 const TOOLBAR_ITEMS = [
   {
-    label: "Tiêu đề 2",
+    vi: "Tiêu đề 2",
+    en: "Heading 2",
     icon: Heading2,
     before: "## ",
     after: "",
-    placeholder: "Tiêu đề mục",
+    viPlaceholder: "Tiêu đề mục",
+    enPlaceholder: "Section heading",
     newLinePrefix: true,
   },
   {
-    label: "Tiêu đề 3",
+    vi: "Tiêu đề 3",
+    en: "Heading 3",
     icon: Heading3,
     before: "### ",
     after: "",
-    placeholder: "Tiêu đề phụ",
+    viPlaceholder: "Tiêu đề phụ",
+    enPlaceholder: "Subheading",
     newLinePrefix: true,
   },
   {
-    label: "In đậm (Ctrl+B)",
+    vi: "In đậm (Ctrl+B)",
+    en: "Bold (Ctrl+B)",
     icon: Bold,
     before: "**",
     after: "**",
-    placeholder: "chữ đậm",
+    viPlaceholder: "chữ đậm",
+    enPlaceholder: "bold text",
     newLinePrefix: false,
   },
   {
-    label: "In nghiêng (Ctrl+I)",
+    vi: "In nghiêng (Ctrl+I)",
+    en: "Italic (Ctrl+I)",
     icon: Italic,
     before: "*",
     after: "*",
-    placeholder: "chữ nghiêng",
+    viPlaceholder: "chữ nghiêng",
+    enPlaceholder: "italic text",
     newLinePrefix: false,
   },
   {
-    label: "Gạch ngang",
+    vi: "Gạch ngang",
+    en: "Strikethrough",
     icon: Strikethrough,
     before: "~~",
     after: "~~",
-    placeholder: "gạch ngang",
+    viPlaceholder: "gạch ngang",
+    enPlaceholder: "strikethrough",
     newLinePrefix: false,
   },
   {
-    label: "Code nội tuyến",
+    vi: "Code nội tuyến",
+    en: "Inline code",
     icon: Code,
     before: "`",
     after: "`",
-    placeholder: "code",
+    viPlaceholder: "code",
+    enPlaceholder: "code",
     newLinePrefix: false,
   },
   {
-    label: "Khối code",
+    vi: "Khối code",
+    en: "Code block",
     icon: FileCode2,
     before: "```ts\n",
     after: "\n```",
-    placeholder: "// code...",
+    viPlaceholder: "// code...",
+    enPlaceholder: "// code...",
     newLinePrefix: true,
   },
   {
-    label: "Trích dẫn",
+    vi: "Trích dẫn",
+    en: "Blockquote",
     icon: Quote,
     before: "> ",
     after: "",
-    placeholder: "Trích dẫn",
+    viPlaceholder: "Trích dẫn",
+    enPlaceholder: "Quote",
     newLinePrefix: true,
   },
   {
-    label: "Danh sách",
+    vi: "Danh sách",
+    en: "Bullet list",
     icon: List,
     before: "- ",
     after: "",
-    placeholder: "Mục danh sách",
+    viPlaceholder: "Mục danh sách",
+    enPlaceholder: "List item",
     newLinePrefix: true,
   },
   {
-    label: "Danh sách đánh số",
+    vi: "Danh sách đánh số",
+    en: "Numbered list",
     icon: ListOrdered,
     before: "1. ",
     after: "",
-    placeholder: "Mục đầu tiên",
+    viPlaceholder: "Mục đầu tiên",
+    enPlaceholder: "First item",
     newLinePrefix: true,
   },
   {
-    label: "Liên kết",
+    vi: "Liên kết",
+    en: "Link",
     icon: Link2,
     before: "[",
     after: "](https://)",
-    placeholder: "văn bản liên kết",
+    viPlaceholder: "văn bản liên kết",
+    enPlaceholder: "link text",
     newLinePrefix: false,
   },
   {
-    label: "Đường kẻ ngang",
+    vi: "Đường kẻ ngang",
+    en: "Horizontal rule",
     icon: Minus,
     before: "\n---\n",
     after: "",
-    placeholder: "",
+    viPlaceholder: "",
+    enPlaceholder: "",
     newLinePrefix: true,
   },
 ] as const;
 
-const STARTER_TEMPLATES = [
-  {
-    label: "Hướng dẫn kỹ thuật",
-    title: "Hướng dẫn từng bước...",
-    content: `## Giới thiệu\n\nTóm tắt ngắn gọn vấn đề bạn đang giải quyết và lý do bài viết này hữu ích.\n\n## Chuẩn bị\n\n- Yêu cầu 1\n- Yêu cầu 2\n\n## Các bước thực hiện\n\n### Bước 1: Thiết lập\n\n\`\`\`bash\n# Lệnh khởi tạo\n\`\`\`\n\n### Bước 2: Triển khai\n\nMô tả chi tiết cách thực hiện.\n\n## Kết luận\n\nTổng kết những điểm chính và gợi ý mở rộng.\n`,
-  },
-  {
-    label: "Ghi chép nhanh",
-    title: "Ghi chép: ...",
-    content: `## Bối cảnh\n\nHôm nay mình gặp vấn đề này và đây là cách xử lý gọn nhất.\n\n## Giải pháp\n\n\`\`\`ts\n// Đoạn code mẫu\n\`\`\`\n\n> **Lưu ý:** Điểm cần nhớ khi áp dụng.\n`,
-  },
-  {
-    label: "Chia sẻ / Review",
-    title: "Trải nghiệm thực tế với...",
-    content: `## Ấn tượng đầu tiên\n\nChia sẻ cảm nhận tổng quan.\n\n## Điểm thích\n\n- Điểm mạnh 1\n- Điểm mạnh 2\n\n## Điểm chưa ưng\n\n- Hạn chế 1\n\n## Tổng kết\n\nCó đáng dùng hay không và phù hợp với ai?\n`,
-  },
-] as const;
+const STARTER_TEMPLATES = {
+  vi: [
+    {
+      label: "Hướng dẫn kỹ thuật",
+      title: "Hướng dẫn từng bước...",
+      content: `## Giới thiệu\n\nTóm tắt ngắn gọn vấn đề bạn đang giải quyết và lý do bài viết này hữu ích.\n\n## Chuẩn bị\n\n- Yêu cầu 1\n- Yêu cầu 2\n\n## Các bước thực hiện\n\n### Bước 1: Thiết lập\n\n\`\`\`bash\n# Lệnh khởi tạo\n\`\`\`\n\n### Bước 2: Triển khai\n\nMô tả chi tiết cách thực hiện.\n\n## Kết luận\n\nTổng kết những điểm chính và gợi ý mở rộng.\n`,
+    },
+    {
+      label: "Ghi chép nhanh",
+      title: "Ghi chép: ...",
+      content: `## Bối cảnh\n\nHôm nay mình gặp vấn đề này và đây là cách xử lý gọn nhất.\n\n## Giải pháp\n\n\`\`\`ts\n// Đoạn code mẫu\n\`\`\`\n\n> **Lưu ý:** Điểm cần nhớ khi áp dụng.\n`,
+    },
+    {
+      label: "Chia sẻ / Review",
+      title: "Trải nghiệm thực tế với...",
+      content: `## Ấn tượng đầu tiên\n\nChia sẻ cảm nhận tổng quan.\n\n## Điểm thích\n\n- Điểm mạnh 1\n- Điểm mạnh 2\n\n## Điểm chưa ưng\n\n- Hạn chế 1\n\n## Tổng kết\n\nCó đáng dùng hay không và phù hợp với ai?\n`,
+    },
+  ],
+  en: [
+    {
+      label: "Technical Guide",
+      title: "Step-by-step guide to...",
+      content: `## Introduction\n\nBriefly summarize the problem you're solving and why this guide helps.\n\n## Prerequisites\n\n- Requirement 1\n- Requirement 2\n\n## Steps\n\n### Step 1: Setup\n\n\`\`\`bash\n# Init command\n\`\`\`\n\n### Step 2: Implementation\n\nExplain the implementation details.\n\n## Conclusion\n\nKey takeaways and next steps.\n`,
+    },
+    {
+      label: "Quick Note",
+      title: "Note: ...",
+      content: `## Context\n\nRan into this issue today and here is the cleanest fix.\n\n## Solution\n\n\`\`\`ts\n// Example snippet\n\`\`\`\n\n> **Note:** Key detail to keep in mind.\n`,
+    },
+    {
+      label: "Share / Review",
+      title: "Hands-on review of...",
+      content: `## First Impressions\n\nShare your overall thoughts.\n\n## What I Like\n\n- Pro 1\n- Pro 2\n\n## Trade-offs\n\n- Con 1\n\n## Verdict\n\nIs it worth using and who is it best for?\n`,
+    },
+  ],
+} as const;
 
 export function PostEditor() {
   const router = useRouter();
+  const { locale } = useLanguage();
+  const isEn = locale === "en";
+  const templates = STARTER_TEMPLATES[locale];
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const coverFileInputRef = useRef<HTMLInputElement | null>(null);
   const inlineImageInputRef = useRef<HTMLInputElement | null>(null);
@@ -421,7 +469,11 @@ export function PostEditor() {
       setShowCoverPanel(false);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Không thể xử lý ảnh bìa."
+        err instanceof Error
+          ? err.message
+          : isEn
+            ? "Could not process cover image."
+            : "Không thể xử lý ảnh bìa."
       );
     } finally {
       setIsProcessingCover(false);
@@ -455,11 +507,15 @@ export function PostEditor() {
         applyMarkdown(`![${altName}][${id}]\n`, "", "", true);
       } catch (err) {
         setError(
-          err instanceof Error ? err.message : "Không thể chèn ảnh vào bài."
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? "Could not insert image."
+              : "Không thể chèn ảnh vào bài."
         );
       }
     },
-    [applyMarkdown, attachedImages]
+    [applyMarkdown, attachedImages, isEn]
   );
 
   const previewMarkdown = useMemo(
@@ -490,7 +546,11 @@ export function PostEditor() {
       setContent(nextContent);
       setDraftDismissed(true);
     } catch {
-      setError("Không thể đọc tệp Markdown này.");
+      setError(
+        isEn
+          ? "Could not read this Markdown file."
+          : "Không thể đọc tệp Markdown này."
+      );
     }
   };
 
@@ -532,15 +592,25 @@ export function PostEditor() {
       const trimmedCover = coverImageUrl.trim();
 
       if (!trimmedTitle) {
-        setError("Vui lòng nhập tiêu đề bài viết.");
+        setError(
+          isEn ? "Please enter a post title." : "Vui lòng nhập tiêu đề bài viết."
+        );
         return;
       }
       if (trimmedTitle.length > 255) {
-        setError("Tiêu đề không được vượt quá 255 ký tự.");
+        setError(
+          isEn
+            ? "Title must not exceed 255 characters."
+            : "Tiêu đề không được vượt quá 255 ký tự."
+        );
         return;
       }
       if (!trimmedContent) {
-        setError("Vui lòng nhập nội dung bài viết.");
+        setError(
+          isEn
+            ? "Please enter post content."
+            : "Vui lòng nhập nội dung bài viết."
+        );
         return;
       }
 
@@ -563,12 +633,21 @@ export function PostEditor() {
           if (!createRes.success) {
             if (createRes.error?.code === "CONFLICT") {
               setError(
-                "Đã tồn tại bài viết có tiêu đề/slug này. Vui lòng đổi tiêu đề khác."
+                isEn
+                  ? "A post with this title/slug already exists. Please choose another title."
+                  : "Đã tồn tại bài viết có tiêu đề/slug này. Vui lòng đổi tiêu đề khác."
               );
             } else if (createRes.error?.code === "UNAUTHORIZED") {
-              setError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+              setError(
+                isEn
+                  ? "Session expired. Please sign in again."
+                  : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+              );
             } else {
-              setError(createRes.error?.message || "Không thể tạo bài viết.");
+              setError(
+                createRes.error?.message ||
+                  (isEn ? "Could not create post." : "Không thể tạo bài viết.")
+              );
             }
             return;
           }
@@ -582,7 +661,9 @@ export function PostEditor() {
             if (!publishRes.success) {
               setError(
                 publishRes.error?.message ||
-                  "Bài viết đã được lưu dạng nháp nhưng chưa thể xuất bản."
+                  (isEn
+                    ? "Post saved as draft, but could not be published."
+                    : "Bài viết đã được lưu dạng nháp nhưng chưa thể xuất bản.")
               );
               return;
             }
@@ -600,7 +681,9 @@ export function PostEditor() {
           setCategoryId(null);
           setAttachedImages([]);
           setNotice(
-            `Đã lưu bản nháp "${createRes.data.title}" trên hệ thống.`
+            isEn
+              ? `Saved draft "${createRes.data.title}".`
+              : `Đã lưu bản nháp "${createRes.data.title}" trên hệ thống.`
           );
         } catch (err: unknown) {
           const axiosErr = err as {
@@ -615,19 +698,29 @@ export function PostEditor() {
 
           if (status === 409 || apiErr?.code === "CONFLICT") {
             setError(
-              "Đã tồn tại bài viết có tiêu đề/slug này. Vui lòng đổi tiêu đề khác."
+              isEn
+                ? "A post with this title/slug already exists. Please choose another title."
+                : "Đã tồn tại bài viết có tiêu đề/slug này. Vui lòng đổi tiêu đề khác."
             );
           } else if (status === 401 || apiErr?.code === "UNAUTHORIZED") {
-            setError("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+            setError(
+              isEn
+                ? "Session expired. Please sign in again."
+                : "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."
+            );
           } else if (status === 413) {
             setError(
-              "Dung lượng bài viết hoặc ảnh quá lớn. Hãy thử dùng ảnh nhẹ hơn hoặc dán URL ảnh."
+              isEn
+                ? "Post or image size is too large. Try a smaller image or paste an image URL."
+                : "Dung lượng bài viết hoặc ảnh quá lớn. Hãy thử dùng ảnh nhẹ hơn hoặc dán URL ảnh."
             );
           } else {
             setError(
               apiErr?.message ||
                 axiosErr.message ||
-                "Không thể kết nối đến máy chủ."
+                (isEn
+                  ? "Could not connect to server."
+                  : "Không thể kết nối đến máy chủ.")
             );
           }
         } finally {
@@ -635,7 +728,7 @@ export function PostEditor() {
         }
       });
     },
-    [title, content, coverImageUrl, categoryId, attachedImages, router]
+    [title, content, coverImageUrl, categoryId, attachedImages, router, isEn]
   );
 
   const handleTextareaKeyDown = (
@@ -649,13 +742,13 @@ export function PostEditor() {
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
       e.preventDefault();
-      applyMarkdown("**", "**", "in đậm");
+      applyMarkdown("**", "**", isEn ? "bold" : "in đậm");
       return;
     }
 
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") {
       e.preventDefault();
-      applyMarkdown("*", "*", "in nghiêng");
+      applyMarkdown("*", "*", isEn ? "italic" : "in nghiêng");
       return;
     }
 
@@ -711,19 +804,25 @@ export function PostEditor() {
             >
               <Link href="/blog">
                 <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-                <span className="hidden sm:inline">Bài viết</span>
+                <span className="hidden sm:inline">
+                  {isEn ? "Articles" : "Bài viết"}
+                </span>
               </Link>
             </Button>
 
             <span className="hidden text-xs text-muted-foreground/80 md:inline">
-              {words > 0 ? `${words} từ · ~${readMinutes} phút đọc` : "Bản mới"}
+              {words > 0
+                ? `${words} ${isEn ? "words" : "từ"} · ~${readMinutes} ${isEn ? "min read" : "phút đọc"}`
+                : isEn
+                  ? "New draft"
+                  : "Bản mới"}
             </span>
           </div>
 
           {/* Segmented Mode Switcher */}
           <div
             role="group"
-            aria-label="Chế độ soạn thảo"
+            aria-label={isEn ? "Editor mode" : "Chế độ soạn thảo"}
             className="inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-muted/50 p-1"
           >
             <Button
@@ -738,7 +837,7 @@ export function PostEditor() {
               )}
             >
               <PenLine className="size-3.5" />
-              <span>Viết</span>
+              <span>{isEn ? "Write" : "Viết"}</span>
             </Button>
             <Button
               type="button"
@@ -752,7 +851,7 @@ export function PostEditor() {
               )}
             >
               <Columns2 className="size-3.5" />
-              <span>Chia đôi</span>
+              <span>{isEn ? "Split" : "Chia đôi"}</span>
             </Button>
             <Button
               type="button"
@@ -766,12 +865,13 @@ export function PostEditor() {
               )}
             >
               <Eye className="size-3.5" />
-              <span>Xem trước</span>
+              <span>{isEn ? "Preview" : "Xem trước"}</span>
             </Button>
           </div>
 
           {/* Right Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Button
               type="button"
@@ -784,10 +884,10 @@ export function PostEditor() {
               {isSubmitting && submitAction === "draft" ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span>Đang lưu...</span>
+                  <span>{isEn ? "Saving..." : "Đang lưu..."}</span>
                 </>
               ) : (
-                <span>Lưu nháp</span>
+                <span>{isEn ? "Save draft" : "Lưu nháp"}</span>
               )}
             </Button>
             <Button
@@ -800,12 +900,12 @@ export function PostEditor() {
               {isSubmitting && submitAction === "publish" ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  <span>Đang xuất bản...</span>
+                  <span>{isEn ? "Publishing..." : "Đang xuất bản..."}</span>
                 </>
               ) : (
                 <>
                   <Send className="size-3.5" />
-                  <span>Xuất bản</span>
+                  <span>{isEn ? "Publish" : "Xuất bản"}</span>
                 </>
               )}
             </Button>
@@ -824,7 +924,9 @@ export function PostEditor() {
         {hasRestorableDraft && (
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border/70 bg-muted/40 px-4 py-2.5 text-xs">
             <span className="text-muted-foreground">
-              Bạn có một bản nháp chưa đăng được lưu tự động trước đó.
+              {isEn
+                ? "You have an autosaved draft from earlier."
+                : "Bạn có một bản nháp chưa đăng được lưu tự động trước đó."}
             </span>
             <div className="flex items-center gap-1.5">
               <Button
@@ -835,7 +937,7 @@ export function PostEditor() {
                 className="rounded-full"
               >
                 <RotateCcw className="size-3" />
-                Khôi phục
+                {isEn ? "Restore" : "Khôi phục"}
               </Button>
               <Button
                 type="button"
@@ -847,7 +949,7 @@ export function PostEditor() {
                 }}
                 className="rounded-full text-muted-foreground"
               >
-                Bỏ qua
+                {isEn ? "Dismiss" : "Bỏ qua"}
               </Button>
             </div>
           </div>
@@ -867,14 +969,16 @@ export function PostEditor() {
               className="rounded-full"
               asChild
             >
-              <Link href="/blog/me">Xem bài viết của tôi</Link>
+              <Link href="/blog/me">
+                {isEn ? "View my posts" : "Xem bài viết của tôi"}
+              </Link>
             </Button>
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
               onClick={() => setNotice("")}
-              aria-label="Đóng thông báo"
+              aria-label={isEn ? "Close notice" : "Đóng thông báo"}
             >
               <X className="size-3.5" />
             </Button>
@@ -895,7 +999,7 @@ export function PostEditor() {
               size="icon-xs"
               onClick={() => setError("")}
               className="text-destructive/80 hover:text-destructive"
-              aria-label="Đóng thông báo lỗi"
+              aria-label={isEn ? "Close error" : "Đóng thông báo lỗi"}
             >
               <X className="size-3.5" />
             </Button>
@@ -909,22 +1013,37 @@ export function PostEditor() {
               <div className="flex aspect-[21/9] w-full flex-col items-center justify-center gap-2 px-6 text-center">
                 <AlertCircle className="size-5 text-destructive/80" />
                 <p className="text-sm font-medium text-foreground">
-                  Không tải được ảnh từ đường dẫn này
+                  {isEn
+                    ? "Could not load image from this URL"
+                    : "Không tải được ảnh từ đường dẫn này"}
                 </p>
                 <p className="max-w-md text-xs text-muted-foreground">
-                  Hãy dán link ảnh trực tiếp (chuột phải vào ảnh →{" "}
-                  <span className="font-medium text-foreground">
-                    Sao chép địa chỉ hình ảnh
-                  </span>
-                  , ví dụ <code className="font-mono">images.unsplash.com/...</code>
-                  ) thay vì link trang web.
+                  {isEn ? (
+                    <>
+                      Please paste a direct image URL (right-click image →{" "}
+                      <span className="font-medium text-foreground">
+                        Copy image address
+                      </span>
+                      , e.g. <code className="font-mono">images.unsplash.com/...</code>
+                      ) instead of a webpage link.
+                    </>
+                  ) : (
+                    <>
+                      Hãy dán link ảnh trực tiếp (chuột phải vào ảnh →{" "}
+                      <span className="font-medium text-foreground">
+                        Sao chép địa chỉ hình ảnh
+                      </span>
+                      , ví dụ <code className="font-mono">images.unsplash.com/...</code>
+                      ) thay vì link trang web.
+                    </>
+                  )}
                 </p>
               </div>
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={coverImageUrl.trim()}
-                alt={title || "Ảnh bìa bài viết"}
+                alt={title || (isEn ? "Post cover image" : "Ảnh bìa bài viết")}
                 onError={() => setFailedCoverUrl(coverImageUrl.trim())}
                 className="aspect-[21/9] w-full object-cover"
               />
@@ -938,7 +1057,7 @@ export function PostEditor() {
                   onClick={() => setShowCoverPanel((prev) => !prev)}
                   className="rounded-full shadow-sm backdrop-blur-sm"
                 >
-                  Đổi ảnh
+                  {isEn ? "Change" : "Đổi ảnh"}
                 </Button>
                 <Button
                   type="button"
@@ -951,7 +1070,7 @@ export function PostEditor() {
                   className="rounded-full shadow-sm backdrop-blur-sm"
                 >
                   <X className="size-3" />
-                  Xóa
+                  {isEn ? "Remove" : "Xóa"}
                 </Button>
               </div>
             )}
@@ -974,7 +1093,9 @@ export function PostEditor() {
                     <span>
                       {selectedCategory
                         ? selectedCategory.name
-                        : "Chọn danh mục"}
+                        : isEn
+                          ? "Select category"
+                          : "Chọn danh mục"}
                     </span>
                     <ChevronDown className="size-3 opacity-60" />
                   </Button>
@@ -984,7 +1105,9 @@ export function PostEditor() {
                     onClick={() => setCategoryId(null)}
                     className="cursor-pointer justify-between"
                   >
-                    <span>Không chọn danh mục</span>
+                    <span>
+                      {isEn ? "No category" : "Không chọn danh mục"}
+                    </span>
                     {categoryId === null && <Check className="size-3.5" />}
                   </DropdownMenuItem>
                   {categories.length > 0 && <DropdownMenuSeparator />}
@@ -1011,7 +1134,15 @@ export function PostEditor() {
                 className="h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
               >
                 <ImagePlus className="size-3.5" />
-                <span>{coverImageUrl ? "Đổi ảnh bìa" : "Thêm ảnh bìa"}</span>
+                <span>
+                  {coverImageUrl
+                    ? isEn
+                      ? "Change cover"
+                      : "Đổi ảnh bìa"
+                    : isEn
+                      ? "Add cover"
+                      : "Thêm ảnh bìa"}
+                </span>
               </Button>
 
               <Button
@@ -1021,10 +1152,14 @@ export function PostEditor() {
                 onClick={() => mdFileInputRef.current?.click()}
                 disabled={isSubmitting}
                 className="h-8 rounded-full px-3 text-xs text-muted-foreground hover:text-foreground"
-                title="Nhập nội dung từ file .md trên máy"
+                title={
+                  isEn
+                    ? "Import content from a local .md file"
+                    : "Nhập nội dung từ file .md trên máy"
+                }
               >
                 <FileUp className="size-3.5" />
-                <span>Nhập file .md</span>
+                <span>{isEn ? "Import .md" : "Nhập file .md"}</span>
               </Button>
 
               <span className="ml-auto text-xs text-muted-foreground/70">
@@ -1048,7 +1183,7 @@ export function PostEditor() {
                       )}
                     >
                       <Upload className="size-3" />
-                      Tải ảnh từ máy
+                      {isEn ? "Upload image" : "Tải ảnh từ máy"}
                     </Button>
                     <Button
                       type="button"
@@ -1061,7 +1196,7 @@ export function PostEditor() {
                       )}
                     >
                       <Link2 className="size-3" />
-                      Dán liên kết
+                      {isEn ? "Paste URL" : "Dán liên kết"}
                     </Button>
                   </div>
 
@@ -1071,7 +1206,7 @@ export function PostEditor() {
                     size="icon-xs"
                     onClick={() => setShowCoverPanel(false)}
                     className="rounded-full text-muted-foreground"
-                    aria-label="Đóng bảng ảnh bìa"
+                    aria-label={isEn ? "Close cover panel" : "Đóng bảng ảnh bìa"}
                   >
                     <X className="size-3.5" />
                   </Button>
@@ -1109,17 +1244,23 @@ export function PostEditor() {
                       <>
                         <Loader2 className="size-5 animate-spin text-muted-foreground" />
                         <p className="text-xs text-muted-foreground">
-                          Đang tối ưu ảnh bìa...
+                          {isEn
+                            ? "Optimizing cover image..."
+                            : "Đang tối ưu ảnh bìa..."}
                         </p>
                       </>
                     ) : (
                       <>
                         <Upload className="size-5 text-muted-foreground" />
                         <p className="text-xs font-medium text-foreground">
-                          Nhấn để chọn ảnh hoặc kéo thả vào đây
+                          {isEn
+                            ? "Click to pick an image or drag and drop here"
+                            : "Nhấn để chọn ảnh hoặc kéo thả vào đây"}
                         </p>
                         <p className="text-[11px] text-muted-foreground">
-                          PNG, JPG, WebP (tự động nén gọn nhẹ tối đa 1280px)
+                          {isEn
+                            ? "PNG, JPG, WebP (auto-compressed up to 1280px)"
+                            : "PNG, JPG, WebP (tự động nén gọn nhẹ tối đa 1280px)"}
                         </p>
                       </>
                     )}
@@ -1142,7 +1283,9 @@ export function PostEditor() {
                         variant="ghost"
                         size="icon-sm"
                         onClick={() => setCoverImageUrl("")}
-                        aria-label="Xóa URL ảnh bìa"
+                        aria-label={
+                          isEn ? "Clear cover URL" : "Xóa URL ảnh bìa"
+                        }
                       >
                         <X className="size-4" />
                       </Button>
@@ -1168,12 +1311,13 @@ export function PostEditor() {
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
               {title.trim() || (
                 <span className="text-muted-foreground/50">
-                  Chưa có tiêu đề
+                  {locale === "en" ? "Untitled post" : "Chưa có tiêu đề"}
                 </span>
               )}
             </h1>
             <p className="text-xs text-muted-foreground">
-              {words} từ · ~{readMinutes} phút đọc
+              {words} {locale === "en" ? "words" : "từ"} · ~{readMinutes}{" "}
+              {locale === "en" ? "min read" : "phút đọc"}
             </p>
           </header>
         ) : (
@@ -1186,7 +1330,9 @@ export function PostEditor() {
                 setTitle(e.target.value);
                 if (error) setError("");
               }}
-              placeholder="Tiêu đề bài viết..."
+              placeholder={
+                locale === "en" ? "Post title..." : "Tiêu đề bài viết..."
+              }
               disabled={isSubmitting}
               className="w-full border-0 bg-transparent py-2 text-3xl font-bold tracking-tight text-foreground placeholder:text-muted-foreground/40 focus:outline-none sm:text-4xl"
             />
@@ -1198,9 +1344,9 @@ export function PostEditor() {
           <div className="mb-4 flex flex-wrap items-center gap-1.5">
             <span className="inline-flex items-center gap-1 pr-1 text-xs text-muted-foreground">
               <Sparkles className="size-3" />
-              Mẫu nhanh:
+              {locale === "en" ? "Quick templates:" : "Mẫu nhanh:"}
             </span>
-            {STARTER_TEMPLATES.map((tpl) => (
+            {templates.map((tpl) => (
               <Button
                 key={tpl.label}
                 type="button"
@@ -1223,9 +1369,11 @@ export function PostEditor() {
           <div className="mb-4 flex items-center gap-0.5 overflow-x-auto rounded-xl border border-border/70 bg-muted/35 p-1">
             {TOOLBAR_ITEMS.map((item) => {
               const Icon = item.icon;
+              const label = isEn ? item.en : item.vi;
+              const placeholder = isEn ? item.enPlaceholder : item.viPlaceholder;
               return (
                 <Button
-                  key={item.label}
+                  key={item.en}
                   type="button"
                   variant="ghost"
                   size="icon-sm"
@@ -1234,12 +1382,12 @@ export function PostEditor() {
                     applyMarkdown(
                       item.before,
                       item.after,
-                      item.placeholder,
+                      placeholder,
                       item.newLinePrefix
                     )
                   }
-                  title={item.label}
-                  aria-label={item.label}
+                  title={label}
+                  aria-label={label}
                   disabled={isSubmitting}
                   className="size-7 shrink-0 rounded-lg text-muted-foreground hover:bg-background/80 hover:text-foreground"
                 >
@@ -1256,8 +1404,8 @@ export function PostEditor() {
               size="icon-sm"
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => inlineImageInputRef.current?.click()}
-              title="Tải ảnh chèn vào bài"
-              aria-label="Tải ảnh chèn vào bài"
+              title={isEn ? "Insert image" : "Tải ảnh chèn vào bài"}
+              aria-label={isEn ? "Insert image" : "Tải ảnh chèn vào bài"}
               disabled={isSubmitting}
               className="size-7 shrink-0 rounded-lg text-muted-foreground hover:bg-background/80 hover:text-foreground"
             >
@@ -1273,8 +1421,9 @@ export function PostEditor() {
               <MarkdownRenderer content={previewMarkdown} />
             ) : (
               <p className="text-sm italic text-muted-foreground/70">
-                Chưa có nội dung để xem trước. Chuyển sang chế độ Viết để bắt
-                đầu soạn thảo bằng Markdown.
+                {isEn
+                  ? "Nothing to preview yet. Switch to Write mode to start writing in Markdown."
+                  : "Chưa có nội dung để xem trước. Chuyển sang chế độ Viết để bắt đầu soạn thảo bằng Markdown."}
               </p>
             )}
           </article>
@@ -1303,7 +1452,11 @@ export function PostEditor() {
                 }}
                 onKeyDown={handleTextareaKeyDown}
                 onPaste={handleEditorPaste}
-                placeholder="Bắt đầu viết bằng Markdown...&#10;&#10;• Dùng ## Tiêu đề (có dấu cách sau #)&#10;• Kéo thả ảnh hoặc dán (Ctrl+V) ảnh trực tiếp vào đây&#10;• Hoặc kéo thả file .md vào khung này"
+                placeholder={
+                  isEn
+                    ? "Start writing in Markdown...\n\n• Use ## Heading (with a space after #)\n• Drag & drop or paste (Ctrl+V) images directly here\n• Or drop a .md file to import"
+                    : "Bắt đầu viết bằng Markdown...\n\n• Dùng ## Tiêu đề (có dấu cách sau #)\n• Kéo thả ảnh hoặc dán (Ctrl+V) ảnh trực tiếp vào đây\n• Hoặc kéo thả file .md vào khung này"
+                }
                 disabled={isSubmitting}
                 className="min-h-[56vh] w-full flex-1 resize-none bg-transparent font-mono text-sm leading-7 text-foreground placeholder:text-muted-foreground/45 focus:outline-none"
               />
@@ -1312,7 +1465,7 @@ export function PostEditor() {
             <div className="overflow-y-auto rounded-2xl border border-border/70 bg-card/30 p-6">
               <div className="mb-4 flex items-center justify-between">
                 <span className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-                  Xem trước trực tiếp
+                  {isEn ? "Live preview" : "Xem trước trực tiếp"}
                 </span>
                 {selectedCategory && (
                   <Badge
@@ -1328,7 +1481,9 @@ export function PostEditor() {
                 <MarkdownRenderer content={previewMarkdown} />
               ) : (
                 <p className="text-sm italic text-muted-foreground/60">
-                  Nội dung xem trước sẽ hiển thị tại đây khi bạn gõ...
+                  {isEn
+                    ? "Live preview will appear here as you type..."
+                    : "Nội dung xem trước sẽ hiển thị tại đây khi bạn gõ..."}
                 </p>
               )}
             </div>
@@ -1357,7 +1512,11 @@ export function PostEditor() {
               }}
               onKeyDown={handleTextareaKeyDown}
               onPaste={handleEditorPaste}
-              placeholder="Bắt đầu viết bằng Markdown...&#10;&#10;• Dùng ## Tiêu đề (có dấu cách sau #), **đậm**, `code`&#10;• Kéo thả hoặc dán (Ctrl+V) ảnh trực tiếp vào khung viết&#10;• Kéo thả file .md để nhập nhanh, bấm Ctrl+Enter để đăng bài"
+              placeholder={
+                isEn
+                  ? "Start writing in Markdown...\n\n• Use ## Heading (with a space after #), **bold**, `code`\n• Drag & drop or paste (Ctrl+V) images directly here\n• Drop a .md file to import quickly, press Ctrl+Enter to publish"
+                  : "Bắt đầu viết bằng Markdown...\n\n• Dùng ## Tiêu đề (có dấu cách sau #), **đậm**, `code`\n• Kéo thả hoặc dán (Ctrl+V) ảnh trực tiếp vào khung viết\n• Kéo thả file .md để nhập nhanh, bấm Ctrl+Enter để đăng bài"
+              }
               disabled={isSubmitting}
               className="min-h-[58vh] w-full resize-y bg-transparent font-mono text-sm leading-7 text-foreground placeholder:text-muted-foreground/45 focus:outline-none"
             />
@@ -1369,11 +1528,22 @@ export function PostEditor() {
           <div className="mt-4 rounded-2xl border border-border/70 bg-card/40 p-3.5">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-xs font-medium text-muted-foreground">
-                Ảnh đính kèm trong bài ({attachedImages.length})
+                {isEn
+                  ? `Attached images (${attachedImages.length})`
+                  : `Ảnh đính kèm trong bài (${attachedImages.length})`}
               </span>
               <span className="text-[11px] text-muted-foreground/70">
-                Dùng mã <code className="font-mono">![mô tả][img-1]</code> gọn
-                nhẹ trong khung viết
+                {isEn ? (
+                  <>
+                    Use <code className="font-mono">![alt][img-1]</code> for
+                    clean inline references
+                  </>
+                ) : (
+                  <>
+                    Dùng mã <code className="font-mono">![mô tả][img-1]</code>{" "}
+                    gọn nhẹ trong khung viết
+                  </>
+                )}
               </span>
             </div>
 
@@ -1408,7 +1578,7 @@ export function PostEditor() {
                       )
                     }
                     className="ml-1 rounded-full text-muted-foreground hover:text-destructive"
-                    title="Xóa ảnh đính kèm"
+                    title={isEn ? "Remove attached image" : "Xóa ảnh đính kèm"}
                   >
                     <X className="size-3" />
                   </Button>

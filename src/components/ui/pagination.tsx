@@ -1,3 +1,5 @@
+"use client"
+
 import * as React from "react"
 import {
   ChevronLeftIcon,
@@ -5,6 +7,7 @@ import {
   MoreHorizontalIcon,
 } from "lucide-react"
 
+import { useLanguage } from "@/components/providers/LanguageProvider"
 import { cn } from "@/lib/utils"
 import { buttonVariants, type Button } from "@/components/ui/button"
 
@@ -69,15 +72,17 @@ function PaginationPrevious({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const { locale } = useLanguage()
+  const isEn = locale === "en"
   return (
     <PaginationLink
-      aria-label="Go to previous page"
+      aria-label={isEn ? "Go to previous page" : "Trang trước"}
       size="default"
       className={cn("gap-1 px-2.5 sm:pl-2.5", className)}
       {...props}
     >
       <ChevronLeftIcon />
-      <span className="hidden sm:block">Previous</span>
+      <span className="hidden sm:block">{isEn ? "Previous" : "Trước"}</span>
     </PaginationLink>
   )
 }
@@ -86,14 +91,16 @@ function PaginationNext({
   className,
   ...props
 }: React.ComponentProps<typeof PaginationLink>) {
+  const { locale } = useLanguage()
+  const isEn = locale === "en"
   return (
     <PaginationLink
-      aria-label="Go to next page"
+      aria-label={isEn ? "Go to next page" : "Trang sau"}
       size="default"
       className={cn("gap-1 px-2.5 sm:pr-2.5", className)}
       {...props}
     >
-      <span className="hidden sm:block">Next</span>
+      <span className="hidden sm:block">{isEn ? "Next" : "Sau"}</span>
       <ChevronRightIcon />
     </PaginationLink>
   )
@@ -103,6 +110,8 @@ function PaginationEllipsis({
   className,
   ...props
 }: React.ComponentProps<"span">) {
+  const { locale } = useLanguage()
+  const isEn = locale === "en"
   return (
     <span
       aria-hidden
@@ -111,7 +120,7 @@ function PaginationEllipsis({
       {...props}
     >
       <MoreHorizontalIcon className="size-4" />
-      <span className="sr-only">More pages</span>
+      <span className="sr-only">{isEn ? "More pages" : "Thêm trang"}</span>
     </span>
   )
 }

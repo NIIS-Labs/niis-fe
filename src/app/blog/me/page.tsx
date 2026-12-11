@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { PenSquare } from "lucide-react";
 
 import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
 import { MyPostsView } from "@/components/blog/MyPostsView";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth-actions";
@@ -27,18 +28,17 @@ export default async function MyPostsPage() {
         <section className="mb-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div className="space-y-2">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Bài viết của tôi
+              <T k="myPosts.title" />
             </h1>
             <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-              Quản lý toàn bộ bài viết đã xuất bản và bản nháp của bạn. Bật/tắt
-              xuất bản, chỉnh sửa hoặc xóa nhanh tại đây.
+              <T k="myPosts.subtitle" />
             </p>
           </div>
 
           <Button size="sm" className="w-fit shrink-0 rounded-full px-4" asChild>
             <Link href="/blog/new">
               <PenSquare className="size-3.5" />
-              Viết bài mới
+              <T k="nav.newPost" />
             </Link>
           </Button>
         </section>

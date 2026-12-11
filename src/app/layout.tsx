@@ -3,7 +3,11 @@ import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import { LanguageProvider } from "@/components/providers/LanguageProvider";
+import { LoadingProvider } from "@/components/providers/LoadingProvider";
+import { NavigationLoader } from "@/components/shared/NavigationLoader";
 import { getCurrentUser } from "@/lib/auth-actions";
+import { getServerLocale } from "@/lib/locale-server";
 
 const jetbrainMono = JetBrains_Mono({
   variable: "--font-jetbrain-mono",
@@ -25,7 +29,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const currentUser = await getCurrentUser();
+  const [currentUser, initialLocale] = await Promise.all([
+    getCurrentUser(),
+    getServerLocale(),
+  ]);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -36,7 +43,11 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="vi" className={jetbrainMono.variable} suppressHydrationWarning>
+    <html
+      lang={initialLocale}
+      className={jetbrainMono.variable}
+      suppressHydrationWarning
+    >
       <body className="font-mono antialiased">
         <script
           type="application/ld+json"
@@ -48,7 +59,12 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AuthProvider initialUser={currentUser}>{children}</AuthProvider>
+          <LanguageProvider initialLocale={initialLocale}>
+            <LoadingProvider>
+              <NavigationLoader />
+              <AuthProvider initialUser={currentUser}>{children}</AuthProvider>
+            </LoadingProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

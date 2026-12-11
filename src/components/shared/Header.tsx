@@ -20,6 +20,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -36,10 +38,10 @@ import {
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
-  { href: "/", label: "Trang chủ", mobileOnly: true, icon: Home },
-  { href: "/blog", label: "Blog", mobileOnly: false, icon: BookOpen },
-  { href: "/category", label: "Category", mobileOnly: false, icon: FolderKanban },
-  { href: "/about", label: "About", mobileOnly: false, icon: Info },
+  { href: "/", key: "home", mobileOnly: true, icon: Home },
+  { href: "/blog", key: "blog", mobileOnly: false, icon: BookOpen },
+  { href: "/category", key: "category", mobileOnly: false, icon: FolderKanban },
+  { href: "/about", key: "about", mobileOnly: false, icon: Info },
 ] as const;
 
 function getUserInitials(displayName: string | null, username: string): string {
@@ -55,6 +57,7 @@ function getUserInitials(displayName: string | null, username: string): string {
 export function Header() {
   const pathname = usePathname();
   const { user, isAdmin, logout } = useAuth();
+  const { t } = useLanguage();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
 
@@ -99,7 +102,7 @@ export function Header() {
                   )}
                   asChild
                 >
-                  <Link href={item.href}>{item.label}</Link>
+                  <Link href={item.href}>{t.nav[item.key]}</Link>
                 </Button>
               );
             })}
@@ -110,7 +113,8 @@ export function Header() {
             aria-hidden="true"
           />
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <LanguageSwitcher />
             <ThemeToggle />
 
             <Button
@@ -139,7 +143,7 @@ export function Header() {
                   variant="ghost"
                   size="sm"
                   className="h-8 gap-2 rounded-full border border-transparent px-1.5 sm:pr-2.5 hover:border-border/60"
-                  aria-label="Menu tài khoản"
+                  aria-label={t.nav.accountMenu}
                 >
                   <Avatar size="sm">
                     {user.avatar_url && (
@@ -186,25 +190,25 @@ export function Header() {
                   <DropdownMenuItem asChild>
                     <Link href="/blog/new" className="cursor-pointer">
                       <PenSquare className="size-4" />
-                      Viết bài mới
+                      {t.nav.newPost}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/blog/me" className="cursor-pointer">
                       <FileText className="size-4" />
-                      Bài viết của tôi
+                      {t.nav.myPosts}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/blog/saved" className="cursor-pointer">
                       <Bookmark className="size-4" />
-                      Bài viết đã lưu
+                      {t.nav.savedPosts}
                     </Link>
                   </DropdownMenuItem>
                   <DropdownMenuItem asChild>
                     <Link href="/profile" className="cursor-pointer">
                       <User className="size-4" />
-                      Hồ sơ cá nhân
+                      {t.nav.profile}
                     </Link>
                   </DropdownMenuItem>
                 </DropdownMenuGroup>
@@ -218,7 +222,7 @@ export function Header() {
                   className="cursor-pointer"
                 >
                   <LogOut className="size-4" />
-                  {isLoggingOut ? "Đang đăng xuất..." : "Đăng xuất"}
+                  {isLoggingOut ? t.nav.loggingOut : t.nav.logout}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -230,14 +234,14 @@ export function Header() {
                 className="rounded-full px-3 text-muted-foreground hover:text-foreground"
                 asChild
               >
-                <Link href="/auth/login">Đăng nhập</Link>
+                <Link href="/auth/login">{t.nav.login}</Link>
               </Button>
               <Button
                 size="sm"
                 className="hidden rounded-full px-4 shadow-xs hover:shadow-sm sm:inline-flex"
                 asChild
               >
-                <Link href="/auth/register">Đăng ký</Link>
+                <Link href="/auth/register">{t.nav.register}</Link>
               </Button>
             </div>
           )}
@@ -249,7 +253,7 @@ export function Header() {
             size="icon-sm"
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
-            aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+            aria-label={mobileMenuOpen ? t.nav.closeMenu : t.nav.openMenu}
             className="rounded-full text-muted-foreground hover:text-foreground sm:hidden"
           >
             {mobileMenuOpen ? (
@@ -265,7 +269,7 @@ export function Header() {
       {mobileMenuOpen && (
         <div className="border-t border-border/70 bg-background/95 px-4 py-3 shadow-lg backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-150 sm:hidden">
           <div className="flex flex-col gap-1">
-            {NAV_LINKS.map(({ href, label, icon: Icon }) => {
+            {NAV_LINKS.map(({ href, key, icon: Icon }) => {
               const active = isActive(href);
               return (
                 <Link
@@ -280,7 +284,7 @@ export function Header() {
                   )}
                 >
                   <Icon className="size-4" />
-                  <span>{label}</span>
+                  <span>{t.nav[key]}</span>
                 </Link>
               );
             })}
@@ -306,7 +310,7 @@ export function Header() {
                 asChild
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <Link href="/auth/login">Đăng nhập</Link>
+                <Link href="/auth/login">{t.nav.login}</Link>
               </Button>
               <Button
                 size="sm"
@@ -314,7 +318,7 @@ export function Header() {
                 asChild
                 onClick={() => setMobileMenuOpen(false)}
               >
-                <Link href="/auth/register">Đăng ký</Link>
+                <Link href="/auth/register">{t.nav.register}</Link>
               </Button>
             </div>
           )}
