@@ -8,10 +8,12 @@
   height: 0;
 }
 
-html, body {
-  scrollbar-width: none; 
-  -ms-overflow-style: none; 
+html,
+body {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -57,6 +59,7 @@ html, body {
   --radius-3xl: calc(var(--radius) + 12px);
   --radius-4xl: calc(var(--radius) + 16px);
 }
+
 :root {
   --radius: 0.625rem;
   --background: oklch(0.985 0.002 250);
@@ -77,7 +80,7 @@ html, body {
   --border: oklch(0.90 0.005 250);
   --input: oklch(0.90 0.005 250);
   --ring: oklch(0.25 0.005 250);
-  
+
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -113,7 +116,7 @@ html, body {
   --border: oklch(0.24 0.005 250);
   --input: oklch(0.24 0.005 250);
   --ring: oklch(0.88 0.005 250);
-  
+
   /* Giữ nguyên các chart/sidebar color của bạn */
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -132,9 +135,9 @@ html, body {
 
 @layer base {
   * {
-    @apply border-border outline-ring/50 ;
+    @apply border-border outline-ring/50;
   }
-  
+
   body {
     @apply bg-background font-mono text-foreground;
   }

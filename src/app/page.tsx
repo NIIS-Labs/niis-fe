@@ -13,20 +13,23 @@ import {
 
 import { PostCard } from "@/components/blog/PostCard";
 import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth-actions";
+import { type Locale } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/locale-server";
 import { getCategories, getPosts } from "@/lib/serverApi";
 import type { Category, PostSummary } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null, locale: Locale): string {
   if (!dateStr) return "";
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -34,7 +37,8 @@ function formatDate(dateStr: string | null): string {
 }
 
 export default async function HomePage() {
-  const [user, postsResult, categoriesResult] = await Promise.all([
+  const [locale, user, postsResult, categoriesResult] = await Promise.all([
+    getServerLocale(),
     getCurrentUser(),
     getPosts(1, 7).catch(() => null),
     getCategories().catch(() => [] as Category[]),
@@ -61,22 +65,21 @@ export default async function HomePage() {
         <section className="relative mx-auto max-w-3xl text-center">
           <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/50 px-3.5 py-1 text-xs font-medium text-muted-foreground">
             <Sparkles className="size-3.5 text-foreground/70" />
-            <span>Blog công nghệ & ghi chép kỹ thuật</span>
+            <T k="home.badge" />
           </div>
 
           <h1 className="bg-gradient-to-b from-foreground via-foreground to-muted-foreground bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl lg:text-6xl">
-            Ghi chép, Code &amp; Bàn phím cơ
+            <T k="home.title" />
           </h1>
 
           <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Nơi chia sẻ kiến thức lập trình, kiến trúc hệ thống, hướng dẫn kỹ thuật
-            và hành trình tự build bàn phím cơ của mình.
+            <T k="home.subtitle" />
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
             <Button size="lg" className="rounded-full px-6" asChild>
               <Link href="/blog">
-                Khám phá bài viết
+                <T k="home.explorePosts" />
                 <ArrowRight className="size-4" />
               </Link>
             </Button>
@@ -90,7 +93,7 @@ export default async function HomePage() {
               >
                 <Link href="/blog/new">
                   <PenSquare className="size-4" />
-                  Viết bài mới
+                  <T k="home.writeNew" />
                 </Link>
               </Button>
             ) : (
@@ -100,7 +103,9 @@ export default async function HomePage() {
                 className="rounded-full px-6"
                 asChild
               >
-                <Link href="/about">Về mình</Link>
+                <Link href="/about">
+                  <T k="home.aboutMe" />
+                </Link>
               </Button>
             )}
           </div>
@@ -127,10 +132,10 @@ export default async function HomePage() {
           <section className="mt-16 space-y-5">
             <div className="flex items-center justify-between">
               <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Bài viết mới nhất
+                <T k="home.latestPost" />
               </h2>
               <span className="text-xs text-muted-foreground">
-                {totalPosts} bài viết đã xuất bản
+                {totalPosts} <T k="home.publishedCount" />
               </span>
             </div>
 
@@ -172,7 +177,7 @@ export default async function HomePage() {
                         {featuredPost.created_at && (
                           <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                             <CalendarDays className="size-3.5" />
-                            {formatDate(featuredPost.created_at)}
+                            {formatDate(featuredPost.created_at, locale)}
                           </span>
                         )}
                       </div>
@@ -206,7 +211,7 @@ export default async function HomePage() {
                       </div>
 
                       <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-transform duration-200 group-hover:translate-x-0.5">
-                        Đọc bài viết
+                        <T k="home.readArticle" />
                         <ArrowRight className="size-3.5" />
                       </span>
                     </div>
@@ -222,14 +227,16 @@ export default async function HomePage() {
                 <FileText className="size-5" />
               </div>
               <p className="text-sm font-medium text-foreground">
-                Chưa có bài viết nào được xuất bản
+                <T k="home.emptyTitle" />
               </p>
               <p className="text-xs text-muted-foreground">
-                Hãy tạo bài viết đầu tiên để bắt đầu chia sẻ kiến thức.
+                <T k="home.emptyDesc" />
               </p>
               {user && (
                 <Button size="sm" className="mt-2 rounded-full" asChild>
-                  <Link href="/blog/new">Viết bài đầu tiên</Link>
+                  <Link href="/blog/new">
+                    <T k="home.writeFirst" />
+                  </Link>
                 </Button>
               )}
             </Card>
@@ -241,7 +248,7 @@ export default async function HomePage() {
           <section className="mt-16 space-y-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
-                Bài viết gần đây
+                <T k="home.recentPosts" />
               </h2>
               <Button
                 variant="ghost"
@@ -250,7 +257,7 @@ export default async function HomePage() {
                 asChild
               >
                 <Link href="/blog">
-                  Xem tất cả
+                  <T k="home.viewAll" />
                   <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </Link>
               </Button>
@@ -271,27 +278,6 @@ export default async function HomePage() {
           </section>
         )}
       </main>
-
-      {/* Minimal Footer */}
-      <footer className="border-t border-border/60 py-8">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6">
-          <p>© {new Date().getFullYear()} niis. Xây dựng với Rust, Axum &amp; Next.js.</p>
-          <div className="flex items-center gap-5">
-            <Link href="/blog" className="transition-colors hover:text-foreground">
-              Bài viết
-            </Link>
-            <Link
-              href="/category"
-              className="transition-colors hover:text-foreground"
-            >
-              Chủ đề
-            </Link>
-            <Link href="/about" className="transition-colors hover:text-foreground">
-              Giới thiệu
-            </Link>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }

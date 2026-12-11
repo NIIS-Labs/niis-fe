@@ -3,6 +3,8 @@ import { redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth-actions";
 import { Button } from "@/components/ui/button";
+import { LanguageSwitcher } from "@/components/shared/LanguageSwitcher";
+import { T } from "@/components/shared/T";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 export default async function AuthLayout({
@@ -26,6 +28,7 @@ export default async function AuthLayout({
             niis<span className="text-muted-foreground">.is-a.dev</span>
           </Link>
           <div className="flex items-center gap-2">
+            <LanguageSwitcher />
             <ThemeToggle />
             <Button
               variant="ghost"
@@ -35,7 +38,7 @@ export default async function AuthLayout({
             >
               <Link href="/">
                 <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-                Trang chủ
+                <T k="nav.home" />
               </Link>
             </Button>
           </div>

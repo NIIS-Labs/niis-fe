@@ -5,9 +5,12 @@ import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
 
 import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
 import { MarkdownRenderer } from "@/components/blog/MarkdownRenderer";
 import { PostActionToolbar } from "@/components/blog/PostActionToolbar";
 import { Button } from "@/components/ui/button";
+import { type Locale } from "@/lib/i18n";
+import { getServerLocale } from "@/lib/locale-server";
 import { getPostBySlug } from "@/lib/serverApi";
 import type { Post } from "@/types";
 
@@ -15,17 +18,16 @@ interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-function getReadTime(content: string): string {
+function getReadTimeMinutes(content: string): number {
   const words = content.trim().split(/\s+/).filter(Boolean).length;
-  const minutes = Math.max(1, Math.ceil(words / 200));
-  return `${minutes} phút đọc`;
+  return Math.max(1, Math.ceil(words / 200));
 }
 
-function formatDate(dateStr: string | null): string {
+function formatDate(dateStr: string | null, locale: Locale): string {
   if (!dateStr) return "";
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -48,8 +50,11 @@ export async function generateMetadata({
 }
 
 export default async function BlogPostPage({ params }: PageProps) {
-  const { slug } = await params;
-  const cookieStore = await cookies();
+  const [{ slug }, cookieStore, locale] = await Promise.all([
+    params,
+    cookies(),
+    getServerLocale(),
+  ]);
   const token = cookieStore.get("token")?.value;
 
   let post: Post;
@@ -59,7 +64,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     return notFound();
   }
 
-  const formattedDate = formatDate(post.created_at);
+  const formattedDate = formatDate(post.created_at, locale);
 
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
@@ -75,7 +80,7 @@ export default async function BlogPostPage({ params }: PageProps) {
           >
             <Link href="/blog">
               <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-              Quay lại danh sách
+              <T k="blog.backToList" />
             </Link>
           </Button>
         </div>
@@ -93,7 +98,8 @@ export default async function BlogPostPage({ params }: PageProps) {
                 )}
                 <span className="inline-flex items-center gap-1">
                   <Clock className="size-3.5" />
-                  {getReadTime(post.content_markdown)}
+                  {getReadTimeMinutes(post.content_markdown)}{" "}
+                  <T k="blog.minRead" />
                 </span>
                 {post.author_username ? (
                   <Link
@@ -131,7 +137,7 @@ export default async function BlogPostPage({ params }: PageProps) {
 
             <footer className="mt-12 border-t border-border/60 pt-6">
               <p className="text-xs italic text-muted-foreground">
-                Cảm ơn bạn đã đọc hết bài viết!
+                <T k="blog.thanksFooter" />
               </p>
             </footer>
           </article>

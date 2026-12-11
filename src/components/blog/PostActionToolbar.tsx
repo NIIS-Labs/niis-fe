@@ -6,6 +6,7 @@ import { Bookmark, Check, Heart, Link2, MessageCircle, Share2 } from "lucide-rea
 
 import { CommentSection } from "@/components/blog/CommentSection";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -43,6 +44,8 @@ export function PostActionToolbar({
 }: PostActionToolbarProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
 
   const [liked, setLiked] = useState(initialLiked);
   const [likePulse, setLikePulse] = useState(false);
@@ -219,8 +222,8 @@ export function PostActionToolbar({
           type="button"
           variant="ghost"
           size="icon-sm"
-          aria-label="Chia sẻ bài viết"
-          title="Chia sẻ"
+          aria-label={isEn ? "Share post" : "Chia sẻ bài viết"}
+          title={isEn ? "Share" : "Chia sẻ"}
           className="size-10 rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
         >
           <Share2 className="size-[1.1rem]" />
@@ -228,7 +231,7 @@ export function PostActionToolbar({
       </DropdownMenuTrigger>
       <DropdownMenuContent side={side} align="center" sideOffset={10} className="w-52">
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">
-          Chia sẻ bài viết
+          {t.actions.shareTitle}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
 
@@ -237,13 +240,13 @@ export function PostActionToolbar({
             <>
               <Check className="size-4 text-emerald-500" />
               <span className="text-emerald-600 dark:text-emerald-400">
-                Đã sao chép liên kết
+                {t.actions.copiedLink}
               </span>
             </>
           ) : (
             <>
               <Link2 className="size-4" />
-              <span>Sao chép liên kết</span>
+              <span>{t.actions.copyLink}</span>
             </>
           )}
         </DropdownMenuItem>
@@ -255,7 +258,7 @@ export function PostActionToolbar({
           <span className="flex size-4 items-center justify-center text-xs font-bold">
             f
           </span>
-          <span>Chia sẻ lên Facebook</span>
+          <span>{t.actions.shareFacebook}</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -265,7 +268,7 @@ export function PostActionToolbar({
           <span className="flex size-4 items-center justify-center text-xs font-bold">
             𝕏
           </span>
-          <span>Chia sẻ lên X</span>
+          <span>{t.actions.shareX}</span>
         </DropdownMenuItem>
 
         <DropdownMenuItem
@@ -275,7 +278,7 @@ export function PostActionToolbar({
           <span className="flex size-4 items-center justify-center text-[11px] font-bold">
             in
           </span>
-          <span>Chia sẻ lên LinkedIn</span>
+          <span>{t.actions.shareLinkedIn}</span>
         </DropdownMenuItem>
 
         {canNativeShare && (
@@ -286,7 +289,7 @@ export function PostActionToolbar({
               className="cursor-pointer"
             >
               <Share2 className="size-4" />
-              <span>Chia sẻ qua thiết bị...</span>
+              <span>{t.actions.shareNative}</span>
             </DropdownMenuItem>
           </>
         )}
@@ -298,7 +301,7 @@ export function PostActionToolbar({
     <>
       {/* Desktop: Vertical Sticky Toolbar on the Right */}
       <aside
-        aria-label="Công cụ tương tác bài viết"
+        aria-label={isEn ? "Post interaction toolbar" : "Công cụ tương tác bài viết"}
         className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
       >
         <div className="flex flex-col items-center gap-1.5 rounded-full border border-border/70 bg-card/85 p-1.5 shadow-sm backdrop-blur-md">
@@ -311,8 +314,24 @@ export function PostActionToolbar({
               onClick={() => void handleToggleLike()}
               disabled={likeLoading}
               aria-pressed={liked}
-              aria-label={liked ? "Bỏ thích bài viết" : "Thích bài viết"}
-              title={liked ? "Bỏ thích" : "Thích"}
+              aria-label={
+                liked
+                  ? isEn
+                    ? "Unlike post"
+                    : "Bỏ thích bài viết"
+                  : isEn
+                    ? "Like post"
+                    : "Thích bài viết"
+              }
+              title={
+                liked
+                  ? isEn
+                    ? "Unlike"
+                    : "Bỏ thích"
+                  : isEn
+                    ? "Like"
+                    : "Thích"
+              }
               className={cn(
                 "relative size-10 rounded-full transition-all duration-200",
                 liked
@@ -354,8 +373,8 @@ export function PostActionToolbar({
               size="icon-sm"
               onClick={() => setCommentOpen((prev) => !prev)}
               aria-expanded={commentOpen}
-              aria-label="Mở hộp bình luận"
-              title="Bình luận"
+              aria-label={isEn ? "Open comments" : "Mở hộp bình luận"}
+              title={isEn ? "Comments" : "Bình luận"}
               className={cn(
                 "size-10 rounded-full transition-all duration-200",
                 commentOpen
@@ -386,8 +405,24 @@ export function PostActionToolbar({
               onClick={() => void handleToggleSave()}
               disabled={saveLoading}
               aria-pressed={saved}
-              aria-label={saved ? "Bỏ lưu bài viết" : "Lưu bài viết"}
-              title={saved ? "Bỏ lưu" : "Lưu bài viết"}
+              aria-label={
+                saved
+                  ? isEn
+                    ? "Unsave post"
+                    : "Bỏ lưu bài viết"
+                  : isEn
+                    ? "Save post"
+                    : "Lưu bài viết"
+              }
+              title={
+                saved
+                  ? isEn
+                    ? "Unsave"
+                    : "Bỏ lưu"
+                  : isEn
+                    ? "Save post"
+                    : "Lưu bài viết"
+              }
               className={cn(
                 "relative size-10 rounded-full transition-all duration-200",
                 saved
@@ -470,7 +505,15 @@ export function PostActionToolbar({
           onClick={() => void handleToggleSave()}
           disabled={saveLoading}
           aria-pressed={saved}
-          aria-label={saved ? "Bỏ lưu bài viết" : "Lưu bài viết"}
+          aria-label={
+            saved
+              ? isEn
+                ? "Unsave post"
+                : "Bỏ lưu bài viết"
+              : isEn
+                ? "Save post"
+                : "Lưu bài viết"
+          }
           className={cn(
             "relative h-9 rounded-full px-3 text-xs",
             saved ? "text-amber-500" : "text-muted-foreground"

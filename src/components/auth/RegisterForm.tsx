@@ -25,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { registerAction } from "@/lib/auth-actions";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 interface RegisterFieldErrors {
   username?: string;
@@ -33,18 +34,27 @@ interface RegisterFieldErrors {
   confirm_password?: string;
 }
 
-function mapRegisterError(code?: string, fallback?: string): string {
+function mapRegisterError(isEn: boolean, code?: string, fallback?: string): string {
   switch (code) {
     case "CONFLICT":
-      return "Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.";
+      return isEn
+        ? "Username already exists. Please choose another one."
+        : "Tên đăng nhập đã tồn tại. Vui lòng chọn tên khác.";
     default:
-      return fallback || "Đăng ký thất bại. Vui lòng thử lại.";
+      return (
+        fallback ||
+        (isEn
+          ? "Registration failed. Please try again."
+          : "Đăng ký thất bại. Vui lòng thử lại.")
+      );
   }
 }
 
 export function RegisterForm() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
 
   const [username, setUsername] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -62,21 +72,31 @@ export function RegisterForm() {
     const trimmedDisplayName = displayName.trim();
 
     if (trimmedUsername.length < 3 || trimmedUsername.length > 50) {
-      errors.username = "Tên đăng nhập phải từ 3 đến 50 ký tự.";
+      errors.username = isEn
+        ? "Username must be between 3 and 50 characters."
+        : "Tên đăng nhập phải từ 3 đến 50 ký tự.";
     }
 
     if (trimmedDisplayName.length > 100) {
-      errors.display_name = "Tên hiển thị không được vượt quá 100 ký tự.";
+      errors.display_name = isEn
+        ? "Display name must not exceed 100 characters."
+        : "Tên hiển thị không được vượt quá 100 ký tự.";
     }
 
     if (password.length < 6 || password.length > 128) {
-      errors.password = "Mật khẩu phải từ 6 đến 128 ký tự.";
+      errors.password = isEn
+        ? "Password must be between 6 and 128 characters."
+        : "Mật khẩu phải từ 6 đến 128 ký tự.";
     }
 
     if (!confirmPassword) {
-      errors.confirm_password = "Vui lòng xác nhận mật khẩu.";
+      errors.confirm_password = isEn
+        ? "Please confirm your password."
+        : "Vui lòng xác nhận mật khẩu.";
     } else if (password !== confirmPassword) {
-      errors.confirm_password = "Mật khẩu xác nhận không khớp.";
+      errors.confirm_password = isEn
+        ? "Passwords do not match."
+        : "Mật khẩu xác nhận không khớp.";
     }
 
     setFieldErrors(errors);
@@ -100,7 +120,7 @@ export function RegisterForm() {
       });
 
       if (!result.success) {
-        const message = mapRegisterError(result.code, result.error);
+        const message = mapRegisterError(isEn, result.code, result.error);
         setFormError(message);
         if (result.code === "CONFLICT") {
           setFieldErrors((prev) => ({ ...prev, username: message }));
@@ -119,10 +139,10 @@ export function RegisterForm() {
   return (
     <Card className="w-full shadow-sm">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl tracking-tight">Tạo tài khoản</CardTitle>
-        <CardDescription>
-          Điền thông tin bên dưới để đăng ký tài khoản mới.
-        </CardDescription>
+        <CardTitle className="text-2xl tracking-tight">
+          {t.auth.registerTitle}
+        </CardTitle>
+        <CardDescription>{t.auth.registerDesc}</CardDescription>
       </CardHeader>
 
       <CardContent>
@@ -140,14 +160,14 @@ export function RegisterForm() {
 
             <Field data-invalid={Boolean(fieldErrors.username)}>
               <FieldLabel htmlFor="register-username">
-                Tên đăng nhập <span className="text-destructive">*</span>
+                {t.auth.username} <span className="text-destructive">*</span>
               </FieldLabel>
               <Input
                 id="register-username"
                 name="username"
                 type="text"
                 autoComplete="username"
-                placeholder="vi_du_username"
+                placeholder={isEn ? "example_username" : "vi_du_username"}
                 value={username}
                 onChange={(e) => {
                   setUsername(e.target.value);
@@ -162,15 +182,17 @@ export function RegisterForm() {
               {fieldErrors.username ? (
                 <FieldError>{fieldErrors.username}</FieldError>
               ) : (
-                <FieldDescription>Từ 3 đến 50 ký tự.</FieldDescription>
+                <FieldDescription>
+                  {isEn ? "3 to 50 characters." : "Từ 3 đến 50 ký tự."}
+                </FieldDescription>
               )}
             </Field>
 
             <Field data-invalid={Boolean(fieldErrors.display_name)}>
               <FieldLabel htmlFor="register-display-name">
-                Tên hiển thị{" "}
+                {t.auth.displayName}{" "}
                 <span className="font-normal text-muted-foreground">
-                  (tùy chọn)
+                  ({isEn ? "optional" : "tùy chọn"})
                 </span>
               </FieldLabel>
               <Input
@@ -178,7 +200,7 @@ export function RegisterForm() {
                 name="display_name"
                 type="text"
                 autoComplete="name"
-                placeholder="Nguyễn Văn A"
+                placeholder={isEn ? "Jane Doe" : "Nguyễn Văn A"}
                 value={displayName}
                 onChange={(e) => {
                   setDisplayName(e.target.value);
@@ -199,7 +221,7 @@ export function RegisterForm() {
 
             <Field data-invalid={Boolean(fieldErrors.password)}>
               <FieldLabel htmlFor="register-password">
-                Mật khẩu <span className="text-destructive">*</span>
+                {t.auth.password} <span className="text-destructive">*</span>
               </FieldLabel>
               <div className="relative">
                 <Input
@@ -229,7 +251,15 @@ export function RegisterForm() {
                   size="icon-xs"
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={
+                    showPassword
+                      ? isEn
+                        ? "Hide password"
+                        : "Ẩn mật khẩu"
+                      : isEn
+                        ? "Show password"
+                        : "Hiện mật khẩu"
+                  }
                   disabled={isPending}
                 >
                   {showPassword ? (
@@ -242,13 +272,16 @@ export function RegisterForm() {
               {fieldErrors.password ? (
                 <FieldError>{fieldErrors.password}</FieldError>
               ) : (
-                <FieldDescription>Tối thiểu 6 ký tự.</FieldDescription>
+                <FieldDescription>
+                  {isEn ? "At least 6 characters." : "Tối thiểu 6 ký tự."}
+                </FieldDescription>
               )}
             </Field>
 
             <Field data-invalid={Boolean(fieldErrors.confirm_password)}>
               <FieldLabel htmlFor="register-confirm-password">
-                Xác nhận mật khẩu <span className="text-destructive">*</span>
+                {t.auth.confirmPassword}{" "}
+                <span className="text-destructive">*</span>
               </FieldLabel>
               <div className="relative">
                 <Input
@@ -280,8 +313,12 @@ export function RegisterForm() {
                   className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                   aria-label={
                     showConfirmPassword
-                      ? "Ẩn mật khẩu xác nhận"
-                      : "Hiện mật khẩu xác nhận"
+                      ? isEn
+                        ? "Hide confirm password"
+                        : "Ẩn mật khẩu xác nhận"
+                      : isEn
+                        ? "Show confirm password"
+                        : "Hiện mật khẩu xác nhận"
                   }
                   disabled={isPending}
                 >
@@ -306,11 +343,11 @@ export function RegisterForm() {
               {isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Đang tạo tài khoản...
+                  {isEn ? "Creating account..." : "Đang tạo tài khoản..."}
                 </>
               ) : (
                 <>
-                  <span>Tạo tài khoản</span>
+                  <span>{t.auth.registerTitle}</span>
                   <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </>
               )}
@@ -323,12 +360,12 @@ export function RegisterForm() {
 
       <CardFooter className="justify-center pt-6">
         <p className="text-sm text-muted-foreground">
-          Đã có tài khoản?{" "}
+          {t.auth.hasAccount}{" "}
           <Link
             href="/auth/login"
             className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
           >
-            Đăng nhập
+            {t.nav.login}
           </Link>
         </p>
       </CardFooter>

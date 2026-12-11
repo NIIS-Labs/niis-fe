@@ -18,6 +18,8 @@ import {
 
 import clientApi from "@/lib/clientApi";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { usePageLoader } from "@/components/providers/LoadingProvider";
 import { PostCard } from "@/components/blog/PostCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -73,6 +75,8 @@ function buildPageRange(
 
 export function CategoryView() {
   const { isAdmin } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -100,6 +104,12 @@ export function CategoryView() {
   );
   const [isDeleting, setIsDeleting] = useState(false);
 
+  usePageLoader(
+    "category-view",
+    isLoadingCats || isLoadingPosts,
+    isEn ? "Loading categories..." : "Đang tải danh mục..."
+  );
+
   const fetchCategories = useCallback(async () => {
     setIsLoadingCats(true);
     setCatsError(null);
@@ -109,11 +119,17 @@ export function CategoryView() {
       )) as unknown as ApiResponse<Category[]>;
 
       if (!res.success) {
-        setCatsError(res.error?.message || "Không thể tải danh mục.");
+        setCatsError(
+          res.error?.message ||
+            (isEn ? "Could not load categories." : "Không thể tải danh mục.")
+        );
         return;
       }
 
       setCategories(res.data);
+      if (res.data.length > 0) {
+        setIsLoadingPosts(true);
+      }
       setSelectedId((prev) => {
         if (prev && res.data.some((c) => c.id === prev)) return prev;
         return res.data[0]?.id ?? null;
@@ -126,12 +142,14 @@ export function CategoryView() {
       setCatsError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể kết nối đến máy chủ."
+          (isEn
+            ? "Could not connect to server."
+            : "Không thể kết nối đến máy chủ.")
       );
     } finally {
       setIsLoadingCats(false);
     }
-  }, []);
+  }, [isEn]);
 
   useEffect(() => {
     fetchCategories();
@@ -152,7 +170,10 @@ export function CategoryView() {
 
       if (!res.success) {
         setPostsError(
-          res.error?.message || "Không thể tải bài viết trong danh mục này."
+          res.error?.message ||
+            (isEn
+              ? "Could not load posts in this category."
+              : "Không thể tải bài viết trong danh mục này.")
         );
         return;
       }
@@ -166,12 +187,14 @@ export function CategoryView() {
       setPostsError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể kết nối đến máy chủ."
+          (isEn
+            ? "Could not connect to server."
+            : "Không thể kết nối đến máy chủ.")
       );
     } finally {
       setIsLoadingPosts(false);
     }
-  }, [selectedId, page]);
+  }, [selectedId, page, isEn]);
 
   useEffect(() => {
     fetchCategoryPosts();
@@ -217,7 +240,11 @@ export function CategoryView() {
     const trimmedDesc = catDescription.trim();
 
     if (!trimmedName || trimmedName.length > 255) {
-      setFormError("Tên danh mục phải từ 1 đến 255 ký tự.");
+      setFormError(
+        isEn
+          ? "Category name must be between 1 and 255 characters."
+          : "Tên danh mục phải từ 1 đến 255 ký tự."
+      );
       return;
     }
 
@@ -234,7 +261,12 @@ export function CategoryView() {
         )) as unknown as ApiResponse<Category>;
 
         if (!res.success) {
-          setFormError(res.error?.message || "Không thể cập nhật danh mục.");
+          setFormError(
+            res.error?.message ||
+              (isEn
+                ? "Could not update category."
+                : "Không thể cập nhật danh mục.")
+          );
           return;
         }
 
@@ -252,7 +284,10 @@ export function CategoryView() {
         )) as unknown as ApiResponse<Category>;
 
         if (!res.success) {
-          setFormError(res.error?.message || "Không thể tạo danh mục.");
+          setFormError(
+            res.error?.message ||
+              (isEn ? "Could not create category." : "Không thể tạo danh mục.")
+          );
           return;
         }
 
@@ -272,14 +307,22 @@ export function CategoryView() {
       };
       const status = axiosErr.response?.status;
       if (status === 409) {
-        setFormError("Tên danh mục/slug này đã tồn tại.");
+        setFormError(
+          isEn
+            ? "A category with this name/slug already exists."
+            : "Tên danh mục/slug này đã tồn tại."
+        );
       } else if (status === 403) {
-        setFormError("Chỉ quản trị viên (admin) mới có quyền quản lý danh mục.");
+        setFormError(
+          isEn
+            ? "Only administrators can manage categories."
+            : "Chỉ quản trị viên (admin) mới có quyền quản lý danh mục."
+        );
       } else {
         setFormError(
           axiosErr.response?.data?.error?.message ||
             axiosErr.message ||
-            "Không thể lưu danh mục."
+            (isEn ? "Could not save category." : "Không thể lưu danh mục.")
         );
       }
     } finally {
@@ -307,7 +350,7 @@ export function CategoryView() {
       setCatsError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể xóa danh mục."
+          (isEn ? "Could not delete category." : "Không thể xóa danh mục.")
       );
     } finally {
       setIsDeleting(false);
@@ -338,7 +381,7 @@ export function CategoryView() {
         <div className="space-y-2">
           <div className="flex items-center gap-2">
             <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-              Danh mục
+              {t.category.title}
             </h1>
             {isAdmin && (
               <Badge variant="secondary" className="gap-1 rounded-full text-xs">
@@ -348,10 +391,13 @@ export function CategoryView() {
             )}
           </div>
           <p className="max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
-            Khám phá bài viết theo từng chủ đề.
-            {isAdmin
-              ? " Bạn có quyền thêm, sửa và xóa danh mục."
-              : " Chọn một danh mục bên dưới để xem các bài viết liên quan."}
+            {locale === "en"
+              ? isAdmin
+                ? "Explore articles by topic. You can create, edit, and delete categories."
+                : "Explore articles by topic. Pick a category below to browse related posts."
+              : isAdmin
+                ? "Khám phá bài viết theo từng chủ đề. Bạn có quyền thêm, sửa và xóa danh mục."
+                : "Khám phá bài viết theo từng chủ đề. Chọn một danh mục bên dưới để xem các bài viết liên quan."}
           </p>
         </div>
 
@@ -363,7 +409,7 @@ export function CategoryView() {
             className="w-fit shrink-0 rounded-full px-4"
           >
             <Plus className="size-4" />
-            Thêm danh mục
+            {locale === "en" ? "New category" : "Thêm danh mục"}
           </Button>
         )}
       </section>
@@ -384,44 +430,30 @@ export function CategoryView() {
             className="rounded-full text-destructive"
           >
             <RefreshCw className="size-3" />
-            Thử lại
+            {isEn ? "Retry" : "Thử lại"}
           </Button>
         </div>
       )}
 
       {isLoadingCats ? (
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
-          <div className="space-y-2.5 md:col-span-4 lg:col-span-3">
-            {Array.from({ length: 5 }).map((_, idx) => (
-              <div
-                key={idx}
-                className="h-11 w-full animate-pulse rounded-xl bg-muted"
-              />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:col-span-8 lg:col-span-9">
-            {Array.from({ length: 4 }).map((_, idx) => (
-              <Card key={idx} className="overflow-hidden border-border/60 py-0">
-                <div className="aspect-[16/9] w-full animate-pulse bg-muted" />
-                <div className="space-y-2.5 p-4">
-                  <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-                  <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />
-                </div>
-              </Card>
-            ))}
-          </div>
-        </div>
+        <div className="min-h-[380px]" aria-hidden="true" />
       ) : categories.length === 0 ? (
         <Card className="flex flex-col items-center justify-center gap-3 border-dashed p-12 text-center">
           <div className="flex size-11 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <FolderOpen className="size-5" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium">Chưa có danh mục nào</p>
+            <p className="text-sm font-medium">
+              {isEn ? "No categories yet" : "Chưa có danh mục nào"}
+            </p>
             <p className="text-xs text-muted-foreground">
               {isAdmin
-                ? "Tạo danh mục đầu tiên để phân loại bài viết."
-                : "Danh mục sẽ sớm được quản trị viên cập nhật."}
+                ? isEn
+                  ? "Create the first category to organize articles."
+                  : "Tạo danh mục đầu tiên để phân loại bài viết."
+                : isEn
+                  ? "Categories will be added by the administrator soon."
+                  : "Danh mục sẽ sớm được quản trị viên cập nhật."}
             </p>
           </div>
           {isAdmin && (
@@ -431,7 +463,7 @@ export function CategoryView() {
               className="mt-1 rounded-full px-4"
             >
               <Plus className="size-4" />
-              Tạo danh mục đầu tiên
+              {isEn ? "Create first category" : "Tạo danh mục đầu tiên"}
             </Button>
           )}
         </Card>
@@ -441,7 +473,7 @@ export function CategoryView() {
           <aside className="md:col-span-4 lg:col-span-3">
             <div className="mb-3 flex items-center justify-between px-1">
               <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                Chủ đề ({categories.length})
+                {isEn ? "Topics" : "Chủ đề"} ({categories.length})
               </h2>
             </div>
 
@@ -491,22 +523,26 @@ export function CategoryView() {
                             variant="ghost"
                             size="icon-xs"
                             onClick={() => openEditDialog(cat)}
-                            title="Sửa danh mục"
+                            title={isEn ? "Edit category" : "Sửa danh mục"}
                             className="rounded-full text-muted-foreground hover:text-foreground"
                           >
                             <Pencil className="size-3" />
-                            <span className="sr-only">Sửa</span>
+                            <span className="sr-only">
+                              {isEn ? "Edit" : "Sửa"}
+                            </span>
                           </Button>
                           <Button
                             type="button"
                             variant="ghost"
                             size="icon-xs"
                             onClick={() => setDeletingCategory(cat)}
-                            title="Xóa danh mục"
+                            title={isEn ? "Delete category" : "Xóa danh mục"}
                             className="rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="size-3" />
-                            <span className="sr-only">Xóa</span>
+                            <span className="sr-only">
+                              {isEn ? "Delete" : "Xóa"}
+                            </span>
                           </Button>
                         </div>
                       )}
@@ -543,7 +579,9 @@ export function CategoryView() {
                     type="search"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Tìm trong danh mục..."
+                    placeholder={
+                      isEn ? "Search in category..." : "Tìm trong danh mục..."
+                    }
                     className="h-8 rounded-full bg-background/80 pl-8 pr-7 text-xs"
                   />
                   {searchQuery && (
@@ -562,20 +600,7 @@ export function CategoryView() {
             )}
 
             {isLoadingPosts ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                {Array.from({ length: 4 }).map((_, idx) => (
-                  <Card
-                    key={idx}
-                    className="overflow-hidden border-border/60 py-0"
-                  >
-                    <div className="aspect-[16/9] w-full animate-pulse bg-muted" />
-                    <div className="space-y-2.5 p-4">
-                      <div className="h-4 w-2/3 animate-pulse rounded bg-muted" />
-                      <div className="h-3.5 w-1/3 animate-pulse rounded bg-muted" />
-                    </div>
-                  </Card>
-                ))}
-              </div>
+              <div className="min-h-[320px]" aria-hidden="true" />
             ) : postsError ? (
               <Card className="flex flex-col items-center justify-center gap-3 border-destructive/30 bg-destructive/5 p-8 text-center">
                 <AlertCircle className="size-5 text-destructive" />
@@ -587,19 +612,25 @@ export function CategoryView() {
                   className="rounded-full"
                 >
                   <RefreshCw className="size-3.5" />
-                  Thử lại
+                  {isEn ? "Retry" : "Thử lại"}
                 </Button>
               </Card>
             ) : filteredPosts.length === 0 ? (
               <Card className="flex flex-col items-center justify-center gap-2 border-dashed p-12 text-center">
                 <FileText className="size-6 text-muted-foreground/50" />
                 <p className="text-sm font-medium text-foreground">
-                  Chưa có bài viết nào trong danh mục này
+                  {isEn
+                    ? "No posts in this category yet"
+                    : "Chưa có bài viết nào trong danh mục này"}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {searchQuery
-                    ? "Thử tìm với từ khóa khác."
-                    : "Các bài viết đã xuất bản thuộc danh mục này sẽ hiện ở đây."}
+                    ? isEn
+                      ? "Try searching with a different keyword."
+                      : "Thử tìm với từ khóa khác."
+                    : isEn
+                      ? "Published posts in this category will appear here."
+                      : "Các bài viết đã xuất bản thuộc danh mục này sẽ hiện ở đây."}
                 </p>
               </Card>
             ) : (
@@ -683,12 +714,22 @@ export function CategoryView() {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>
-              {editingCategory ? "Chỉnh sửa danh mục" : "Thêm danh mục mới"}
+              {editingCategory
+                ? isEn
+                  ? "Edit category"
+                  : "Chỉnh sửa danh mục"
+                : isEn
+                  ? "New category"
+                  : "Thêm danh mục mới"}
             </DialogTitle>
             <DialogDescription>
               {editingCategory
-                ? "Cập nhật tên hoặc mô tả cho danh mục này."
-                : "Slug sẽ được tự động tạo từ tên danh mục."}
+                ? isEn
+                  ? "Update the name or description for this category."
+                  : "Cập nhật tên hoặc mô tả cho danh mục này."
+                : isEn
+                  ? "The slug will be generated automatically from the category name."
+                  : "Slug sẽ được tự động tạo từ tên danh mục."}
             </DialogDescription>
           </DialogHeader>
 
@@ -696,7 +737,8 @@ export function CategoryView() {
             <FieldGroup className="gap-4">
               <Field data-invalid={Boolean(formError)}>
                 <FieldLabel htmlFor="cat-name">
-                  Tên danh mục <span className="text-destructive">*</span>
+                  {isEn ? "Category name" : "Tên danh mục"}{" "}
+                  <span className="text-destructive">*</span>
                 </FieldLabel>
                 <Input
                   id="cat-name"
@@ -705,7 +747,9 @@ export function CategoryView() {
                     setCatName(e.target.value);
                     if (formError) setFormError("");
                   }}
-                  placeholder="Ví dụ: Lập trình Rust"
+                  placeholder={
+                    isEn ? "e.g. Rust Programming" : "Ví dụ: Lập trình Rust"
+                  }
                   maxLength={255}
                   disabled={isSaving}
                   required
@@ -715,16 +759,20 @@ export function CategoryView() {
 
               <Field>
                 <FieldLabel htmlFor="cat-desc">
-                  Mô tả{" "}
+                  {isEn ? "Description" : "Mô tả"}{" "}
                   <span className="font-normal text-muted-foreground">
-                    (tùy chọn)
+                    ({isEn ? "optional" : "tùy chọn"})
                   </span>
                 </FieldLabel>
                 <textarea
                   id="cat-desc"
                   value={catDescription}
                   onChange={(e) => setCatDescription(e.target.value)}
-                  placeholder="Mô tả ngắn về chủ đề này..."
+                  placeholder={
+                    isEn
+                      ? "Short description about this topic..."
+                      : "Mô tả ngắn về chủ đề này..."
+                  }
                   rows={3}
                   disabled={isSaving}
                   className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-ring"
@@ -740,7 +788,7 @@ export function CategoryView() {
                 disabled={isSaving}
                 className="rounded-full"
               >
-                Hủy
+                {isEn ? "Cancel" : "Hủy"}
               </Button>
               <Button
                 type="submit"
@@ -750,10 +798,16 @@ export function CategoryView() {
                 {isSaving ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Đang lưu...
+                    {isEn ? "Saving..." : "Đang lưu..."}
                   </>
                 ) : editingCategory ? (
-                  "Lưu thay đổi"
+                  isEn ? (
+                    "Save changes"
+                  ) : (
+                    "Lưu thay đổi"
+                  )
+                ) : isEn ? (
+                  "Create category"
                 ) : (
                   "Tạo danh mục"
                 )}
@@ -772,14 +826,28 @@ export function CategoryView() {
       >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
-            <DialogTitle>Xóa danh mục?</DialogTitle>
+            <DialogTitle>
+              {isEn ? "Delete category?" : "Xóa danh mục?"}
+            </DialogTitle>
             <DialogDescription>
-              Bạn có chắc muốn xóa danh mục{" "}
-              <span className="font-medium text-foreground">
-                &ldquo;{deletingCategory?.name}&rdquo;
-              </span>
-              ? Các bài viết thuộc danh mục này vẫn được giữ lại (chỉ bỏ gắn
-              danh mục).
+              {isEn ? (
+                <>
+                  Are you sure you want to delete{" "}
+                  <span className="font-medium text-foreground">
+                    &ldquo;{deletingCategory?.name}&rdquo;
+                  </span>
+                  ? Posts in this category will remain intact (only unlinked).
+                </>
+              ) : (
+                <>
+                  Bạn có chắc muốn xóa danh mục{" "}
+                  <span className="font-medium text-foreground">
+                    &ldquo;{deletingCategory?.name}&rdquo;
+                  </span>
+                  ? Các bài viết thuộc danh mục này vẫn được giữ lại (chỉ bỏ gắn
+                  danh mục).
+                </>
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -790,7 +858,7 @@ export function CategoryView() {
               disabled={isDeleting}
               className="rounded-full"
             >
-              Hủy
+              {isEn ? "Cancel" : "Hủy"}
             </Button>
             <Button
               type="button"
@@ -802,8 +870,10 @@ export function CategoryView() {
               {isDeleting ? (
                 <>
                   <Loader2 className="size-3.5 animate-spin" />
-                  Đang xóa...
+                  {isEn ? "Deleting..." : "Đang xóa..."}
                 </>
+              ) : isEn ? (
+                "Delete category"
               ) : (
                 "Xóa danh mục"
               )}
