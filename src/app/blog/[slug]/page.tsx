@@ -95,10 +95,20 @@ export default async function BlogPostPage({ params }: PageProps) {
                   <Clock className="size-3.5" />
                   {getReadTime(post.content_markdown)}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <User className="size-3.5" />
-                  {post.author_name || post.author_id.slice(0, 8)}
-                </span>
+                {post.author_username ? (
+                  <Link
+                    href={`/u/${encodeURIComponent(post.author_username)}`}
+                    className="inline-flex items-center gap-1 font-medium text-foreground/85 transition-colors hover:text-primary hover:underline"
+                  >
+                    <User className="size-3.5" />
+                    {post.author_name || post.author_username}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    <User className="size-3.5" />
+                    {post.author_name || post.author_id.slice(0, 8)}
+                  </span>
+                )}
               </div>
 
               <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">

@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import clientApi from "@/lib/clientApi";
@@ -313,30 +313,59 @@ function CommentNode({
   return (
     <div className="space-y-2">
       <div className="group flex items-start gap-2 rounded-xl bg-muted/35 p-2.5 transition-colors hover:bg-muted/50">
-        <Avatar size="sm" className="mt-0.5 shrink-0">
-          <AvatarFallback
-            className={cn(
-              "text-[10px] font-semibold",
-              comment.is_deleted && "text-muted-foreground"
-            )}
+        {!comment.is_deleted && comment.author_username ? (
+          <Link
+            href={`/u/${encodeURIComponent(comment.author_username)}`}
+            className="mt-0.5 shrink-0 transition-opacity hover:opacity-80"
           >
-            {comment.is_deleted ? "×" : getInitials(comment.author_name)}
-          </AvatarFallback>
-        </Avatar>
+            <Avatar size="sm">
+              {comment.author_avatar_url && (
+                <AvatarImage
+                  src={comment.author_avatar_url}
+                  alt={comment.author_name}
+                  className="object-cover"
+                />
+              )}
+              <AvatarFallback className="text-[10px] font-semibold">
+                {getInitials(comment.author_name)}
+              </AvatarFallback>
+            </Avatar>
+          </Link>
+        ) : (
+          <Avatar size="sm" className="mt-0.5 shrink-0">
+            <AvatarFallback
+              className={cn(
+                "text-[10px] font-semibold",
+                comment.is_deleted && "text-muted-foreground"
+              )}
+            >
+              {comment.is_deleted ? "×" : getInitials(comment.author_name)}
+            </AvatarFallback>
+          </Avatar>
+        )}
 
         <div className="min-w-0 flex-1 space-y-1">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-1.5">
-              <span
-                className={cn(
-                  "truncate text-xs font-semibold",
-                  comment.is_deleted
-                    ? "italic text-muted-foreground"
-                    : "text-foreground"
-                )}
-              >
-                {comment.author_name}
-              </span>
+              {!comment.is_deleted && comment.author_username ? (
+                <Link
+                  href={`/u/${encodeURIComponent(comment.author_username)}`}
+                  className="truncate text-xs font-semibold text-foreground transition-colors hover:text-primary hover:underline"
+                >
+                  {comment.author_name}
+                </Link>
+              ) : (
+                <span
+                  className={cn(
+                    "truncate text-xs font-semibold",
+                    comment.is_deleted
+                      ? "italic text-muted-foreground"
+                      : "text-foreground"
+                  )}
+                >
+                  {comment.author_name}
+                </span>
+              )}
               {comment.created_at && (
                 <span className="shrink-0 text-[10px] text-muted-foreground">
                   · {formatRelativeTime(comment.created_at)}

@@ -4,8 +4,28 @@ export interface UserInfo {
   id: string;
   username: string;
   display_name: string | null;
+  avatar_url?: string | null;
+  bio?: string | null;
   role: UserRole;
   status: string;
+}
+
+export interface UpdateProfilePayload {
+  display_name?: string;
+  bio?: string;
+  avatar_url?: string;
+}
+
+export interface PublicUserProfile {
+  id: string;
+  username: string;
+  display_name: string | null;
+  avatar_url: string | null;
+  bio: string | null;
+  role: UserRole;
+  created_at: string | null;
+  post_count: number;
+  total_likes: number;
 }
 
 export interface AuthResponse {

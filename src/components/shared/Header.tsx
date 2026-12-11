@@ -21,7 +21,7 @@ import {
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -142,6 +142,13 @@ export function Header() {
                   aria-label="Menu tài khoản"
                 >
                   <Avatar size="sm">
+                    {user.avatar_url && (
+                      <AvatarImage
+                        src={user.avatar_url}
+                        alt={user.display_name || user.username}
+                        className="object-cover"
+                      />
+                    )}
                     <AvatarFallback className="text-[11px] font-semibold">
                       {getUserInitials(user.display_name, user.username)}
                     </AvatarFallback>

@@ -12,6 +12,7 @@ export interface PostSummary {
   comment_count: number | null;
   save_count: number | null;
   author_name: string;
+  author_username?: string;
   is_liked?: boolean;
   is_saved?: boolean;
 }

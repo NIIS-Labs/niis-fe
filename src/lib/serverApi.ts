@@ -4,6 +4,7 @@ import type {
   PaginatedResponse,
   Post,
   PostSummary,
+  PublicUserProfile,
 } from "@/types";
 
 export async function serverFetch<T>(
@@ -77,4 +78,33 @@ export async function getPostBySlug(
     headers,
     cache: "no-store",
   });
+}
+
+export async function getPublicUserProfile(
+  username: string
+): Promise<PublicUserProfile> {
+  return serverFetch<PublicUserProfile>(
+    `/users/${encodeURIComponent(username)}`,
+    { cache: "no-store" }
+  );
+}
+
+export async function getUserPosts(
+  username: string,
+  page = 1,
+  limit = 12,
+  token?: string
+): Promise<PaginatedResponse<PostSummary>> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return serverFetch<PaginatedResponse<PostSummary>>(
+    `/users/${encodeURIComponent(username)}/posts?page=${page}&limit=${limit}`,
+    {
+      headers,
+      cache: "no-store",
+    }
+  );
 }

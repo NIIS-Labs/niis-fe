@@ -10,6 +10,8 @@ export interface CommentItem {
   content: string;
   image_url: string | null;
   author_name: string;
+  author_username?: string;
+  author_avatar_url?: string | null;
   created_at: string | null;
   updated_at: string | null;
 }
