@@ -1,4 +1,10 @@
-import type { ApiResponse, PaginatedResponse, Post, PostSummary } from "@/types";
+import type {
+  ApiResponse,
+  Category,
+  PaginatedResponse,
+  Post,
+  PostSummary,
+} from "@/types";
 
 export async function serverFetch<T>(
   endpoint: string,
@@ -11,14 +17,19 @@ export async function serverFetch<T>(
 
   const url = `${baseUrl}${endpoint}`;
 
-  const res = await fetch(url, {
+  const fetchOptions: RequestInit = {
     ...options,
     headers: {
       Accept: "application/json",
       ...options.headers,
     },
-    next: { revalidate: 60, ...options.next },
-  });
+  };
+
+  if (options.cache !== "no-store") {
+    fetchOptions.next = { revalidate: 60, ...options.next };
+  }
+
+  const res = await fetch(url, fetchOptions);
 
   if (!res.ok) {
     throw new Error(`Fetch failed: ${res.status} for ${url}`);
@@ -47,8 +58,23 @@ export async function getPosts(
   );
 }
 
-export async function getPostBySlug(slug: string): Promise<Post> {
-  return serverFetch<Post>(`/posts/slug/${slug}`, {
+export async function getCategories(): Promise<Category[]> {
+  return serverFetch<Category[]>("/categories", {
     next: { revalidate: 60 },
+  });
+}
+
+export async function getPostBySlug(
+  slug: string,
+  token?: string
+): Promise<Post> {
+  const headers: Record<string, string> = {};
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  return serverFetch<Post>(`/posts/slug/${slug}`, {
+    headers,
+    cache: "no-store",
   });
 }

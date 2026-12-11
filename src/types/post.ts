@@ -12,10 +12,24 @@ export interface PostSummary {
   comment_count: number | null;
   save_count: number | null;
   author_name: string;
+  is_liked?: boolean;
+  is_saved?: boolean;
 }
 
 export interface Post extends PostSummary {
   content_markdown: string;
+}
+
+export interface LikeResponse {
+  post_id: string;
+  liked: boolean;
+  like_count: number;
+}
+
+export interface SaveResponse {
+  post_id: string;
+  saved: boolean;
+  save_count: number;
 }
 
 export interface CreatePostPayload {

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
@@ -7,7 +8,7 @@ import { Header } from "@/components/shared/Header";
 import { MarkdownRenderer } from "@/components/blog/MarkdownRenderer";
 import { PostActionToolbar } from "@/components/blog/PostActionToolbar";
 import { Button } from "@/components/ui/button";
-import { getPostBySlug, getPosts } from "@/lib/serverApi";
+import { getPostBySlug } from "@/lib/serverApi";
 import type { Post } from "@/types";
 
 interface PageProps {
@@ -46,21 +47,14 @@ export async function generateMetadata({
   }
 }
 
-export async function generateStaticParams() {
-  try {
-    const res = await getPosts(1, 50);
-    return res.items.map((post) => ({ slug: post.slug }));
-  } catch {
-    return [];
-  }
-}
-
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
 
   let post: Post;
   try {
-    post = await getPostBySlug(slug);
+    post = await getPostBySlug(slug, token);
   } catch {
     return notFound();
   }
@@ -71,7 +65,7 @@ export default async function BlogPostPage({ params }: PageProps) {
     <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <Header />
 
-      <div className="container mx-auto mt-14 max-w-4xl flex-1 px-4 py-10 pb-24 lg:pb-16">
+      <div className="mx-auto mt-14 w-full max-w-6xl flex-1 px-4 py-10 pb-24 sm:px-6 lg:px-10 lg:pb-16 xl:max-w-[1280px] 2xl:max-w-[1400px]">
         <div className="mb-6">
           <Button
             variant="ghost"
@@ -87,8 +81,8 @@ export default async function BlogPostPage({ params }: PageProps) {
         </div>
 
         {/* Article + Vertical Sticky Toolbar on the Right */}
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-8">
-          <article className="min-w-0 rounded-2xl border border-border/70 bg-card/80 p-6 shadow-xs sm:p-10">
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+          <article className="min-w-0 rounded-2xl border border-border/70 bg-card/80 p-6 shadow-xs sm:p-10 lg:p-12">
             <header className="mb-8 border-b border-border/60 pb-8">
               <div className="mb-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
                 {formattedDate && (
@@ -112,7 +106,7 @@ export default async function BlogPostPage({ params }: PageProps) {
               </h1>
 
               {post.cover_image_url && (
-                <div className="mt-6 aspect-[16/9] w-full overflow-hidden rounded-xl border border-border/70 bg-muted">
+                <div className="mt-6 aspect-[16/9] max-h-[520px] w-full overflow-hidden rounded-xl border border-border/70 bg-muted lg:aspect-[21/9]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={post.cover_image_url}
@@ -136,7 +130,10 @@ export default async function BlogPostPage({ params }: PageProps) {
             postId={post.id}
             postTitle={post.title}
             postSlug={post.slug}
+            initialLiked={Boolean(post.is_liked)}
             initialLikeCount={post.like_count ?? 0}
+            initialSaved={Boolean(post.is_saved)}
+            initialSaveCount={post.save_count ?? 0}
             initialCommentCount={post.comment_count ?? 0}
           />
         </div>

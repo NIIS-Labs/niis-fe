@@ -1,104 +1,297 @@
-"use client"
-
 import Link from "next/link";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
-import { Header } from "@/components/shared/Header";
-import { CalendarDays, Loader2 } from "lucide-react";
-import type { Post } from "@/types";
-import { useFetchData } from "@/hooks/useFetchData";
+import {
+  ArrowRight,
+  Bookmark,
+  CalendarDays,
+  FileText,
+  Heart,
+  MessageCircle,
+  PenSquare,
+  Sparkles,
+  User,
+} from "lucide-react";
 
-export default function BlogPage() {
-  const { data: posts, isLoading: loadingPosts, error: errorPosts } = useFetchData<Post[]>("/posts")
+import { PostCard } from "@/components/blog/PostCard";
+import { Header } from "@/components/shared/Header";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { getCurrentUser } from "@/lib/auth-actions";
+import { getCategories, getPosts } from "@/lib/serverApi";
+import type { Category, PostSummary } from "@/types";
+
+export const dynamic = "force-dynamic";
+
+function formatDate(dateStr: string | null): string {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+export default async function HomePage() {
+  const [user, postsResult, categoriesResult] = await Promise.all([
+    getCurrentUser(),
+    getPosts(1, 7).catch(() => null),
+    getCategories().catch(() => [] as Category[]),
+  ]);
+
+  const posts: PostSummary[] = postsResult?.items ?? [];
+  const totalPosts = postsResult?.total ?? posts.length;
+  const categories = categoriesResult ?? [];
+
+  const categoryMap = new Map<string, string>();
+  for (const cat of categories) {
+    categoryMap.set(cat.id, cat.name);
+  }
+
+  const featuredPost = posts[0] ?? null;
+  const recentPosts = posts.slice(1, 7);
 
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary selection:text-primary-foreground flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <Header />
 
-      <div className="container mx-auto px-4 py-24 max-w-5xl flex-1">
-        
-        <div className="text-center mb-20 space-y-4 animate-in fade-in slide-in-from-bottom-8 duration-700">
-          <h1 className="text-4xl md:text-5xl font-bold tracking-tight bg-gradient-to-b from-foreground to-muted-foreground bg-clip-text text-transparent">
-            Writing & Thoughts
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pt-28 pb-20 sm:px-6">
+        {/* Hero Section */}
+        <section className="relative mx-auto max-w-3xl text-center">
+          <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border/80 bg-muted/50 px-3.5 py-1 text-xs font-medium text-muted-foreground">
+            <Sparkles className="size-3.5 text-foreground/70" />
+            <span>Blog công nghệ & ghi chép kỹ thuật</span>
+          </div>
+
+          <h1 className="bg-gradient-to-b from-foreground via-foreground to-muted-foreground bg-clip-text text-4xl font-bold tracking-tight text-transparent sm:text-5xl lg:text-6xl">
+            Ghi chép, Code &amp; Bàn phím cơ
           </h1>
-          <p className="text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            A place where I share my knowledge, technical guides, and mechanical keyboard building journey.
+
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-muted-foreground sm:text-base">
+            Nơi chia sẻ kiến thức lập trình, kiến trúc hệ thống, hướng dẫn kỹ thuật
+            và hành trình tự build bàn phím cơ của mình.
           </p>
-        </div>
 
-        <div className="relative min-h-[500px] w-full">
-          {loadingPosts && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4">
-              <Loader2 className="h-8 w-8 text-muted-foreground animate-spin" />
-            </div>
-          )}
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Button size="lg" className="rounded-full px-6" asChild>
+              <Link href="/blog">
+                Khám phá bài viết
+                <ArrowRight className="size-4" />
+              </Link>
+            </Button>
 
-          {errorPosts && (
-            <div className="absolute inset-0 flex items-center justify-center text-destructive">
-              Error loading data: {errorPosts}
-            </div>
-          )}
+            {user ? (
+              <Button
+                size="lg"
+                variant="outline"
+                className="rounded-full px-6"
+                asChild
+              >
+                <Link href="/blog/new">
+                  <PenSquare className="size-4" />
+                  Viết bài mới
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                size="lg"
+                variant="outline"
+                className="rounded-full px-6"
+                asChild
+              >
+                <Link href="/about">Về mình</Link>
+              </Button>
+            )}
+          </div>
 
-          {!loadingPosts && posts?.length === 0 && (
-            <div className="absolute inset-0 flex items-center justify-center text-muted-foreground italic">
-              No posts found. Let's create the first one!
-            </div>
-          )}
-
-          {!loadingPosts && posts && posts.length > 0 && (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {posts.map((post, index) => (
-                <Link 
-                  key={post.id} 
-                  href={`/blog/${post.slug}`} 
-                  className="group h-full block animate-in fade-in slide-in-from-bottom-8 duration-500 fill-mode-both"
-                  style={{ animationDelay: `${index * 50}ms` }} 
-                >
-                  <Card className="h-full bg-card border-border hover:border-muted-foreground transition-all duration-300 hover:bg-accent/50 hover:-translate-y-1 flex flex-col overflow-hidden">
-                    <div className="h-48 bg-muted border-b border-border flex items-center justify-center relative overflow-hidden group-hover:bg-muted/80 transition-colors">
-                      {post.cover_image_url ? (
-                        <img src={post.cover_image_url} alt={post.title} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" />
-                      ) : (
-                        <span className="text-5xl opacity-20 grayscale group-hover:opacity-40 group-hover:scale-110 transition-all duration-500">
-                          📝
-                        </span>
-                      )}
-                    </div>
-
-                    <CardHeader className="pb-3 pt-6">
-                      <div className="flex justify-between items-center mb-3">
-                        <span className="text-xs font-mono text-muted-foreground border border-border px-2 py-1 rounded bg-muted/50">
-                          POST
-                        </span>
-                        <span className="text-xs text-muted-foreground flex items-center gap-1">
-                          <CalendarDays className="w-3 h-3" />
-                          {post.created_at
-                            ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                            : ""}
-                        </span>
-                      </div>
-                      <CardTitle className="text-xl font-bold text-foreground group-hover:text-primary leading-tight">
-                        {post.title}
-                      </CardTitle>
-                    </CardHeader>
-
-                    <CardContent className="flex-grow">
-                      <p className="text-muted-foreground text-sm line-clamp-3 leading-relaxed">
-                        {post.content_markdown}
-                      </p>
-                    </CardContent>
-
-                    <CardFooter className="pt-0 pb-6">
-                      <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground transition-colors flex items-center gap-2">
-                        Read article <span className="text-lg leading-none">→</span>
-                      </span>
-                    </CardFooter>
-                  </Card>
+          {/* Categories Strip */}
+          {categories.length > 0 && (
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-2">
+              {categories.slice(0, 8).map((cat) => (
+                <Link key={cat.id} href="/blog">
+                  <Badge
+                    variant="secondary"
+                    className="rounded-full border border-border/60 bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-border hover:text-foreground"
+                  >
+                    {cat.name}
+                  </Badge>
                 </Link>
               ))}
             </div>
           )}
+        </section>
+
+        {/* Featured Post */}
+        {featuredPost ? (
+          <section className="mt-16 space-y-5">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Bài viết mới nhất
+              </h2>
+              <span className="text-xs text-muted-foreground">
+                {totalPosts} bài viết đã xuất bản
+              </span>
+            </div>
+
+            <Link href={`/blog/${featuredPost.slug}`} className="group block">
+              <Card className="overflow-hidden border-border/70 bg-card/85 py-0 transition-all duration-300 hover:border-border hover:shadow-md">
+                <div className="grid grid-cols-1 lg:grid-cols-12">
+                  {/* Cover */}
+                  <div className="relative aspect-[16/10] overflow-hidden border-b border-border/60 bg-muted/60 lg:col-span-7 lg:aspect-auto lg:min-h-[320px] lg:border-r lg:border-b-0">
+                    {featuredPost.cover_image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={featuredPost.cover_image_url}
+                        alt={featuredPost.title}
+                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-muted/80 via-muted/40 to-background">
+                        <FileText
+                          className="size-14 text-muted-foreground/25 transition-transform duration-500 group-hover:scale-110"
+                          strokeWidth={1.3}
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Content */}
+                  <div className="flex flex-col justify-between gap-6 p-6 sm:p-8 lg:col-span-5">
+                    <div className="space-y-4">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {featuredPost.category_id &&
+                          categoryMap.get(featuredPost.category_id) && (
+                            <Badge
+                              variant="secondary"
+                              className="rounded-full px-2.5 py-0.5 text-xs font-medium"
+                            >
+                              {categoryMap.get(featuredPost.category_id)}
+                            </Badge>
+                          )}
+                        {featuredPost.created_at && (
+                          <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                            <CalendarDays className="size-3.5" />
+                            {formatDate(featuredPost.created_at)}
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="text-2xl font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary sm:text-3xl">
+                        {featuredPost.title}
+                      </h3>
+
+                      <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <User className="size-3.5" />
+                        <span className="font-medium text-foreground/80">
+                          {featuredPost.author_name}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-border/60 pt-4">
+                      <div className="flex items-center gap-3.5 text-xs text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <Heart className="size-3.5" />
+                          {featuredPost.like_count ?? 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <MessageCircle className="size-3.5" />
+                          {featuredPost.comment_count ?? 0}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Bookmark className="size-3.5" />
+                          {featuredPost.save_count ?? 0}
+                        </span>
+                      </div>
+
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-foreground transition-transform duration-200 group-hover:translate-x-0.5">
+                        Đọc bài viết
+                        <ArrowRight className="size-3.5" />
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </Card>
+            </Link>
+          </section>
+        ) : (
+          <section className="mt-16">
+            <Card className="flex flex-col items-center justify-center gap-3 border-dashed p-12 text-center">
+              <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                <FileText className="size-5" />
+              </div>
+              <p className="text-sm font-medium text-foreground">
+                Chưa có bài viết nào được xuất bản
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Hãy tạo bài viết đầu tiên để bắt đầu chia sẻ kiến thức.
+              </p>
+              {user && (
+                <Button size="sm" className="mt-2 rounded-full" asChild>
+                  <Link href="/blog/new">Viết bài đầu tiên</Link>
+                </Button>
+              )}
+            </Card>
+          </section>
+        )}
+
+        {/* Recent Posts Grid */}
+        {recentPosts.length > 0 && (
+          <section className="mt-16 space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl font-bold tracking-tight sm:text-2xl">
+                Bài viết gần đây
+              </h2>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="group rounded-full text-xs text-muted-foreground hover:text-foreground"
+                asChild
+              >
+                <Link href="/blog">
+                  Xem tất cả
+                  <ArrowRight className="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                </Link>
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {recentPosts.map((post) => (
+                <PostCard
+                  key={post.id}
+                  post={post}
+                  layout="grid"
+                  categoryName={
+                    post.category_id ? categoryMap.get(post.category_id) : undefined
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        )}
+      </main>
+
+      {/* Minimal Footer */}
+      <footer className="border-t border-border/60 py-8">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 text-xs text-muted-foreground sm:flex-row sm:px-6">
+          <p>© {new Date().getFullYear()} niis. Xây dựng với Rust, Axum &amp; Next.js.</p>
+          <div className="flex items-center gap-5">
+            <Link href="/blog" className="transition-colors hover:text-foreground">
+              Bài viết
+            </Link>
+            <Link
+              href="/category"
+              className="transition-colors hover:text-foreground"
+            >
+              Chủ đề
+            </Link>
+            <Link href="/about" className="transition-colors hover:text-foreground">
+              Giới thiệu
+            </Link>
+          </div>
         </div>
-      </div>
+      </footer>
     </div>
   );
 }

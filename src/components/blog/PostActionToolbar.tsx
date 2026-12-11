@@ -1,20 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import {
-  Check,
-  Heart,
-  Link2,
-  MessageCircle,
-  Send,
-  Share2,
-  Trash2,
-  X,
-} from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Bookmark, Check, Heart, Link2, MessageCircle, Share2 } from "lucide-react";
 
+import { CommentSection } from "@/components/blog/CommentSection";
 import { useAuth } from "@/components/providers/AuthProvider";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,109 +15,86 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Separator } from "@/components/ui/separator";
+import clientApi from "@/lib/clientApi";
 import { cn } from "@/lib/utils";
-
-interface LocalComment {
-  id: string;
-  authorName: string;
-  authorUsername: string;
-  content: string;
-  createdAt: string;
-}
+import type { ApiResponse, LikeResponse, SaveResponse } from "@/types";
 
 interface PostActionToolbarProps {
   postId: string;
   postTitle: string;
   postSlug: string;
+  initialLiked: boolean;
   initialLikeCount: number;
+  initialSaved: boolean;
+  initialSaveCount: number;
   initialCommentCount: number;
-}
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase() || "U";
-}
-
-function formatRelativeTime(iso: string): string {
-  const diffSec = Math.max(
-    0,
-    Math.floor((Date.now() - new Date(iso).getTime()) / 1000)
-  );
-  if (diffSec < 60) return "Vừa xong";
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin} phút trước`;
-  const diffHour = Math.floor(diffMin / 60);
-  if (diffHour < 24) return `${diffHour} giờ trước`;
-  return new Date(iso).toLocaleDateString("vi-VN", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-  });
 }
 
 export function PostActionToolbar({
   postId,
   postTitle,
   postSlug,
+  initialLiked,
   initialLikeCount,
+  initialSaved,
+  initialSaveCount,
   initialCommentCount,
 }: PostActionToolbarProps) {
+  const router = useRouter();
   const { user } = useAuth();
 
-  const likeStorageKey = `niis_post_liked_${postId}`;
-  const commentsStorageKey = `niis_post_comments_${postId}`;
-
-  const [liked, setLiked] = useState(false);
+  const [liked, setLiked] = useState(initialLiked);
   const [likePulse, setLikePulse] = useState(false);
   const [likeCount, setLikeCount] = useState(initialLikeCount);
+  const [likeLoading, setLikeLoading] = useState(false);
+
+  const [saved, setSaved] = useState(initialSaved);
+  const [savePulse, setSavePulse] = useState(false);
+  const [saveCount, setSaveCount] = useState(initialSaveCount);
+  const [saveLoading, setSaveLoading] = useState(false);
 
   const [commentOpen, setCommentOpen] = useState(false);
-  const [comments, setComments] = useState<LocalComment[]>([]);
-  const [commentInput, setCommentInput] = useState("");
+  const [commentCount, setCommentCount] = useState(initialCommentCount);
 
   const [copied, setCopied] = useState(false);
   const [canNativeShare, setCanNativeShare] = useState(false);
 
-  // Hydrate persisted like & local comments on mount
   useEffect(() => {
-    const timer = window.setTimeout(() => {
-      try {
-        const storedLike = window.localStorage.getItem(likeStorageKey);
-        if (storedLike === "1") {
-          setLiked(true);
-          setLikeCount((prev) => Math.max(prev, initialLikeCount + 1));
-        }
+    setLiked(initialLiked);
+    setLikeCount(initialLikeCount);
+    setSaved(initialSaved);
+    setSaveCount(initialSaveCount);
+    setCommentCount(initialCommentCount);
+  }, [
+    postId,
+    initialLiked,
+    initialLikeCount,
+    initialSaved,
+    initialSaveCount,
+    initialCommentCount,
+  ]);
 
-        const storedComments = window.localStorage.getItem(commentsStorageKey);
-        if (storedComments) {
-          const parsed = JSON.parse(storedComments) as LocalComment[];
-          if (Array.isArray(parsed)) {
-            setComments(parsed);
-          }
-        }
-      } catch {
-        // Ignore storage errors
-      }
+  useEffect(() => {
+    if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+      setCanNativeShare(true);
+    }
+  }, []);
 
-      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
-        setCanNativeShare(true);
-      }
-    }, 0);
+  const handleToggleLike = async () => {
+    if (!user) {
+      router.push("/auth/login");
+      return;
+    }
+    if (likeLoading) return;
 
-    return () => window.clearTimeout(timer);
-  }, [likeStorageKey, commentsStorageKey, initialLikeCount]);
+    const prevLiked = liked;
+    const prevCount = likeCount;
+    const nextLiked = !prevLiked;
 
-  const totalComments = initialCommentCount + comments.length;
-
-  const handleToggleLike = () => {
-    const nextLiked = !liked;
     setLiked(nextLiked);
-    setLikeCount((prev) => Math.max(0, prev + (nextLiked ? 1 : -1)));
+    setLikeCount(Math.max(0, prevCount + (nextLiked ? 1 : -1)));
+    setLikeLoading(true);
 
     if (nextLiked) {
       setLikePulse(true);
@@ -134,53 +102,62 @@ export function PostActionToolbar({
     }
 
     try {
-      if (nextLiked) {
-        window.localStorage.setItem(likeStorageKey, "1");
+      const res = (nextLiked
+        ? await clientApi.post(`/posts/${postId}/like`)
+        : await clientApi.delete(`/posts/${postId}/like`)) as unknown as ApiResponse<LikeResponse>;
+
+      if (res.success) {
+        setLiked(res.data.liked);
+        setLikeCount(res.data.like_count);
       } else {
-        window.localStorage.removeItem(likeStorageKey);
+        setLiked(prevLiked);
+        setLikeCount(prevCount);
       }
     } catch {
-      // Ignore storage errors
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    } finally {
+      setLikeLoading(false);
     }
   };
 
-  const handleAddComment = (e: React.FormEvent) => {
-    e.preventDefault();
-    const text = commentInput.trim();
-    if (!text || !user) return;
-
-    const newComment: LocalComment = {
-      id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      authorName: user.display_name || user.username,
-      authorUsername: user.username,
-      content: text,
-      createdAt: new Date().toISOString(),
-    };
-
-    const nextComments = [newComment, ...comments];
-    setComments(nextComments);
-    setCommentInput("");
-
-    try {
-      window.localStorage.setItem(
-        commentsStorageKey,
-        JSON.stringify(nextComments)
-      );
-    } catch {
-      // Ignore storage errors
+  const handleToggleSave = async () => {
+    if (!user) {
+      router.push("/auth/login");
+      return;
     }
-  };
+    if (saveLoading) return;
 
-  const handleDeleteComment = (commentId: string) => {
-    const nextComments = comments.filter((c) => c.id !== commentId);
-    setComments(nextComments);
+    const prevSaved = saved;
+    const prevCount = saveCount;
+    const nextSaved = !prevSaved;
+
+    setSaved(nextSaved);
+    setSaveCount(Math.max(0, prevCount + (nextSaved ? 1 : -1)));
+    setSaveLoading(true);
+
+    if (nextSaved) {
+      setSavePulse(true);
+      window.setTimeout(() => setSavePulse(false), 550);
+    }
+
     try {
-      window.localStorage.setItem(
-        commentsStorageKey,
-        JSON.stringify(nextComments)
-      );
+      const res = (nextSaved
+        ? await clientApi.post(`/posts/${postId}/save`)
+        : await clientApi.delete(`/posts/${postId}/save`)) as unknown as ApiResponse<SaveResponse>;
+
+      if (res.success) {
+        setSaved(res.data.saved);
+        setSaveCount(res.data.save_count);
+      } else {
+        setSaved(prevSaved);
+        setSaveCount(prevCount);
+      }
     } catch {
-      // Ignore storage errors
+      setSaved(prevSaved);
+      setSaveCount(prevCount);
+    } finally {
+      setSaveLoading(false);
     }
   };
 
@@ -322,16 +299,17 @@ export function PostActionToolbar({
       {/* Desktop: Vertical Sticky Toolbar on the Right */}
       <aside
         aria-label="Công cụ tương tác bài viết"
-        className="hidden lg:block"
+        className="hidden lg:sticky lg:top-28 lg:block lg:self-start"
       >
-        <div className="sticky top-28 flex flex-col items-center gap-1.5 rounded-full border border-border/70 bg-card/85 p-1.5 shadow-sm backdrop-blur-md">
+        <div className="flex flex-col items-center gap-1.5 rounded-full border border-border/70 bg-card/85 p-1.5 shadow-sm backdrop-blur-md">
           {/* Like */}
           <div className="flex flex-col items-center">
             <Button
               type="button"
               variant="ghost"
               size="icon-sm"
-              onClick={handleToggleLike}
+              onClick={() => void handleToggleLike()}
+              disabled={likeLoading}
               aria-pressed={liked}
               aria-label={liked ? "Bỏ thích bài viết" : "Thích bài viết"}
               title={liked ? "Bỏ thích" : "Thích"}
@@ -393,7 +371,45 @@ export function PostActionToolbar({
               />
             </Button>
             <span className="pb-1 text-[11px] font-medium tabular-nums text-muted-foreground">
-              {totalComments}
+              {commentCount}
+            </span>
+          </div>
+
+          <Separator className="w-6" />
+
+          {/* Save / Bookmark */}
+          <div className="flex flex-col items-center">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => void handleToggleSave()}
+              disabled={saveLoading}
+              aria-pressed={saved}
+              aria-label={saved ? "Bỏ lưu bài viết" : "Lưu bài viết"}
+              title={saved ? "Bỏ lưu" : "Lưu bài viết"}
+              className={cn(
+                "relative size-10 rounded-full transition-all duration-200",
+                saved
+                  ? "bg-amber-500/12 text-amber-500 hover:bg-amber-500/20 hover:text-amber-500"
+                  : "text-muted-foreground hover:bg-accent hover:text-amber-500"
+              )}
+            >
+              <Bookmark
+                className={cn(
+                  "size-[1.15rem] transition-transform duration-300 ease-out",
+                  saved && "fill-amber-500 text-amber-500",
+                  savePulse && "scale-125"
+                )}
+              />
+            </Button>
+            <span
+              className={cn(
+                "pb-1 text-[11px] font-medium tabular-nums transition-colors",
+                saved ? "text-amber-500" : "text-muted-foreground"
+              )}
+            >
+              {saveCount}
             </span>
           </div>
 
@@ -410,7 +426,8 @@ export function PostActionToolbar({
           type="button"
           variant="ghost"
           size="sm"
-          onClick={handleToggleLike}
+          onClick={() => void handleToggleLike()}
+          disabled={likeLoading}
           aria-pressed={liked}
           className={cn(
             "relative h-9 rounded-full px-3 text-xs",
@@ -441,7 +458,32 @@ export function PostActionToolbar({
           )}
         >
           <MessageCircle className="size-4" />
-          <span className="tabular-nums">{totalComments}</span>
+          <span className="tabular-nums">{commentCount}</span>
+        </Button>
+
+        <div className="h-4 w-px bg-border/70" />
+
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          onClick={() => void handleToggleSave()}
+          disabled={saveLoading}
+          aria-pressed={saved}
+          aria-label={saved ? "Bỏ lưu bài viết" : "Lưu bài viết"}
+          className={cn(
+            "relative h-9 rounded-full px-3 text-xs",
+            saved ? "text-amber-500" : "text-muted-foreground"
+          )}
+        >
+          <Bookmark
+            className={cn(
+              "size-4 transition-transform duration-300",
+              saved && "fill-amber-500 text-amber-500",
+              savePulse && "scale-125"
+            )}
+          />
+          <span className="tabular-nums">{saveCount}</span>
         </Button>
 
         <div className="h-4 w-px bg-border/70" />
@@ -449,133 +491,16 @@ export function PostActionToolbar({
         {renderShareMenu("top")}
       </div>
 
-      {/* Floating Comment Box at Bottom-Right Corner */}
+      {/* Floating Reddit-style Nested Comment Drawer */}
       {commentOpen && (
-        <section
-          aria-label="Hộp bình luận"
-          className="fixed right-4 bottom-16 z-50 flex w-[min(390px,calc(100vw-2rem))] flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/95 shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-bottom-4 duration-200 lg:bottom-5"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between border-b border-border/70 px-4 py-3">
-            <div className="flex items-center gap-2">
-              <MessageCircle className="size-4 text-muted-foreground" />
-              <h3 className="text-sm font-semibold">
-                Bình luận{" "}
-                <span className="font-normal text-muted-foreground">
-                  ({totalComments})
-                </span>
-              </h3>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-xs"
-              onClick={() => setCommentOpen(false)}
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              aria-label="Đóng hộp bình luận"
-            >
-              <X className="size-3.5" />
-            </Button>
-          </div>
-
-          {/* Comments List */}
-          <ScrollArea className="max-h-72 min-h-40 px-4 py-3">
-            {comments.length === 0 ? (
-              <div className="flex h-32 flex-col items-center justify-center gap-1.5 text-center">
-                <MessageCircle className="size-6 text-muted-foreground/40" />
-                <p className="text-xs font-medium text-foreground/80">
-                  Chưa có bình luận nào
-                </p>
-                <p className="text-[11px] text-muted-foreground">
-                  Hãy là người đầu tiên chia sẻ suy nghĩ của bạn.
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {comments.map((comment) => {
-                  const isOwner = user?.username === comment.authorUsername;
-                  return (
-                    <div
-                      key={comment.id}
-                      className="group flex items-start gap-2.5 rounded-xl bg-muted/40 p-2.5"
-                    >
-                      <Avatar size="sm" className="mt-0.5">
-                        <AvatarFallback className="text-[10px] font-semibold">
-                          {getInitials(comment.authorName)}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div className="min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="truncate text-xs font-semibold text-foreground">
-                            {comment.authorName}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            <span className="shrink-0 text-[10px] text-muted-foreground">
-                              {formatRelativeTime(comment.createdAt)}
-                            </span>
-                            {isOwner && (
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteComment(comment.id)}
-                                className="cursor-pointer rounded p-0.5 text-muted-foreground/70 opacity-0 transition-opacity hover:text-destructive group-hover:opacity-100"
-                                title="Xóa bình luận"
-                                aria-label="Xóa bình luận"
-                              >
-                                <Trash2 className="size-3" />
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                        <p className="whitespace-pre-wrap break-words text-xs leading-relaxed text-foreground/90">
-                          {comment.content}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </ScrollArea>
-
-          {/* Comment Composer */}
-          <div className="border-t border-border/70 bg-muted/20 p-3">
-            {user ? (
-              <form onSubmit={handleAddComment} className="flex items-end gap-2">
-                <textarea
-                  value={commentInput}
-                  onChange={(e) => setCommentInput(e.target.value)}
-                  onKeyDown={(e) => {
-                    if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                      e.preventDefault();
-                      handleAddComment(e);
-                    }
-                  }}
-                  placeholder="Viết bình luận của bạn..."
-                  rows={2}
-                  className="max-h-24 flex-1 resize-none rounded-xl border border-border/70 bg-background px-3 py-2 text-xs leading-relaxed focus:border-ring focus:outline-none"
-                />
-                <Button
-                  type="submit"
-                  size="icon-sm"
-                  disabled={!commentInput.trim()}
-                  className="size-9 shrink-0 rounded-full"
-                  aria-label="Gửi bình luận"
-                >
-                  <Send className="size-3.5" />
-                </Button>
-              </form>
-            ) : (
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <span className="text-muted-foreground">
-                  Đăng nhập để tham gia bình luận
-                </span>
-                <Button size="xs" className="rounded-full px-3" asChild>
-                  <Link href="/auth/login">Đăng nhập</Link>
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
+        <CommentSection
+          postId={postId}
+          totalComments={commentCount}
+          onClose={() => setCommentOpen(false)}
+          onCommentCountDelta={(delta) =>
+            setCommentCount((prev) => Math.max(0, prev + delta))
+          }
+        />
       )}
     </>
   );
