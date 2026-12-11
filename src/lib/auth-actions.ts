@@ -145,6 +145,21 @@ export async function logoutAction(): Promise<{ success: boolean }> {
   return { success: true };
 }
 
+export async function syncUserCookieAction(user: UserInfo): Promise<void> {
+  const cookieStore = await cookies();
+  const token = cookieStore.get(TOKEN_COOKIE_NAME)?.value;
+  if (!token) return;
+
+  const isProduction = process.env.NODE_ENV === "production";
+  cookieStore.set(USER_COOKIE_NAME, JSON.stringify(user), {
+    httpOnly: false,
+    secure: isProduction,
+    sameSite: "lax",
+    path: "/",
+    maxAge: COOKIE_MAX_AGE,
+  });
+}
+
 export async function getCurrentUser(): Promise<UserInfo | null> {
   const cookieStore = await cookies();
   const token = cookieStore.get(TOKEN_COOKIE_NAME)?.value;

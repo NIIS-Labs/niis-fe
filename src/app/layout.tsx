@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist_Mono, JetBrains_Mono } from "next/font/google";
+import { JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/shared/ThemeProvider";
 import { AuthProvider } from "@/components/providers/AuthProvider";
@@ -7,12 +7,9 @@ import { getCurrentUser } from "@/lib/auth-actions";
 
 const jetbrainMono = JetBrains_Mono({
   variable: "--font-jetbrain-mono",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  subsets: ["latin", "vietnamese"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -39,10 +36,8 @@ export default async function RootLayout({
   }
 
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${jetbrainMono.variable} ${geistMono.variable} font-mono antialiased`}
-      >
+    <html lang="vi" className={jetbrainMono.variable} suppressHydrationWarning>
+      <body className="font-mono antialiased">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

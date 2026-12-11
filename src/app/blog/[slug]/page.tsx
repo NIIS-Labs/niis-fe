@@ -1,170 +1,152 @@
+import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { ArrowLeft, Calendar, Clock, User } from "lucide-react";
+
 import { Header } from "@/components/shared/Header";
-import { serverFetch } from "@/lib/serverApi";
+import { MarkdownRenderer } from "@/components/blog/MarkdownRenderer";
+import { PostActionToolbar } from "@/components/blog/PostActionToolbar";
+import { Button } from "@/components/ui/button";
+import { getPostBySlug } from "@/lib/serverApi";
 import type { Post } from "@/types";
-import ReactMarkdown from "react-markdown";
-import remarkGfm from "remark-gfm";
-import { CodeBlock } from "@/components/blog/CodeBlock";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
-function getReadTime(content: string) {
-  const words = content.trim().split(/\s+/).length;
-  const time = Math.ceil(words / 200);
-  return `${time} min read`;
+function getReadTime(content: string): string {
+  const words = content.trim().split(/\s+/).filter(Boolean).length;
+  const minutes = Math.max(1, Math.ceil(words / 200));
+  return `${minutes} phút đọc`;
 }
 
-export async function generateStaticParams() {
+function formatDate(dateStr: string | null): string {
+  if (!dateStr) return "";
+  const date = new Date(dateStr);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("vi-VN", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { slug } = await params;
   try {
-    const posts = await serverFetch<Post[]>("/posts");
-    return posts.map((post) => ({ slug: post.slug }));
+    const post = await getPostBySlug(slug);
+    return {
+      title: `${post.title} | niis`,
+      description: post.content_markdown.slice(0, 150),
+    };
   } catch {
-    return [];
+    return { title: "Bài viết | niis" };
   }
 }
 
 export default async function BlogPostPage({ params }: PageProps) {
   const { slug } = await params;
+  const cookieStore = await cookies();
+  const token = cookieStore.get("token")?.value;
 
   let post: Post;
   try {
-    post = await serverFetch<Post>(`/posts/slug/${slug}`);
-  } catch (error) {
+    post = await getPostBySlug(slug, token);
+  } catch {
     return notFound();
   }
 
+  const formattedDate = formatDate(post.created_at);
+
   return (
-    <div className="min-h-screen bg-background font-sans text-foreground selection:bg-primary selection:text-primary-foreground flex flex-col">
+    <div className="flex min-h-screen flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
       <Header />
 
-      <div className="container mx-auto px-4 py-12 max-w-3xl flex-1 mt-14">
-        <div className="mb-8">
-          <Link href="/blog">
-            <Button variant="ghost" className="gap-2 pl-0 hover:pl-2 text-muted-foreground hover:text-foreground transition-all">
-              <ArrowLeft className="w-4 h-4" /> Back to blog
-            </Button>
-          </Link>
+      <div className="mx-auto mt-14 w-full max-w-6xl flex-1 px-4 py-10 pb-24 sm:px-6 lg:px-10 lg:pb-16 xl:max-w-[1280px] 2xl:max-w-[1400px]">
+        <div className="mb-6">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="group rounded-full px-3 text-muted-foreground hover:text-foreground"
+            asChild
+          >
+            <Link href="/blog">
+              <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
+              Quay lại danh sách
+            </Link>
+          </Button>
         </div>
 
-        <article className="bg-card rounded-2xl border border-border p-8 md:p-12 shadow-sm animate-in fade-in slide-in-from-bottom-8 duration-700">
-          <header className="mb-10 border-b border-border pb-8">
-            <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground mb-6">
-              <span className="flex items-center gap-2 bg-muted border border-border text-foreground px-3 py-1 rounded-full font-medium">
-                <Calendar className="w-3.5 h-3.5" />
-                {post.created_at
-                  ? new Date(post.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                  : ""}
-              </span>
-              <span className="flex items-center gap-1">
-                <Clock className="w-3.5 h-3.5" /> {getReadTime(post.content_markdown)}
-              </span>
-              <span className="flex items-center gap-1">
-                <User className="w-3.5 h-3.5" />
-                {post.author_name || post.author_id.slice(0, 8)}
-              </span>
-            </div>
-
-            <h1 className="scroll-m-20 text-3xl md:text-5xl font-extrabold text-foreground leading-tight mb-6 tracking-tight">
-              {post.title}
-            </h1>
-
-            {post.cover_image_url && (
-              <div className="mb-8 w-full h-64 md:h-96 rounded-xl overflow-hidden border border-border bg-muted">
-                <img src={post.cover_image_url} alt={post.title} className="w-full h-full object-cover" />
+        {/* Article + Vertical Sticky Toolbar on the Right */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-8">
+          <article className="min-w-0 rounded-2xl border border-border/70 bg-card/80 p-6 shadow-xs sm:p-10 lg:p-12">
+            <header className="mb-8 border-b border-border/60 pb-8">
+              <div className="mb-5 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
+                {formattedDate && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-border/70 bg-muted/60 px-3 py-1 font-medium text-foreground">
+                    <Calendar className="size-3.5" />
+                    {formattedDate}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1">
+                  <Clock className="size-3.5" />
+                  {getReadTime(post.content_markdown)}
+                </span>
+                {post.author_username ? (
+                  <Link
+                    href={`/u/${encodeURIComponent(post.author_username)}`}
+                    className="inline-flex items-center gap-1 font-medium text-foreground/85 transition-colors hover:text-primary hover:underline"
+                  >
+                    <User className="size-3.5" />
+                    {post.author_name || post.author_username}
+                  </Link>
+                ) : (
+                  <span className="inline-flex items-center gap-1">
+                    <User className="size-3.5" />
+                    {post.author_name || post.author_id.slice(0, 8)}
+                  </span>
+                )}
               </div>
-            )}
-          </header>
 
-          <div className="text-foreground">
-            <ReactMarkdown
-              remarkPlugins={[remarkGfm]}
-              components={{
-                // Quy chuẩn Headings của shadcn/ui
-                h1: ({ children }) => (
-                  <h1 className="scroll-m-20 text-4xl font-extrabold tracking-tight lg:text-5xl mt-10 mb-4 pb-2 border-b border-border">
-                    {children}
-                  </h1>
-                ),
-                h2: ({ children }) => (
-                  <h2 className="scroll-m-20 border-b border-border pb-2 text-3xl font-semibold tracking-tight first:mt-0 mt-8 mb-4">
-                    {children}
-                  </h2>
-                ),
-                h3: ({ children }) => (
-                  <h3 className="scroll-m-20 text-2xl font-semibold tracking-tight mt-6 mb-3">
-                    {children}
-                  </h3>
-                ),
-                h4: ({ children }) => (
-                  <h4 className="scroll-m-20 text-xl font-semibold tracking-tight mt-4 mb-2">
-                    {children}
-                  </h4>
-                ),
+              <h1 className="text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl">
+                {post.title}
+              </h1>
 
-                // Quy chuẩn Văn bản & Danh sách của shadcn/ui
-                p: ({ children }) => (
-                  <p className="leading-7 [&:not(:first-child)]:mt-4 text-foreground/90">
-                    {children}
-                  </p>
-                ),
-                ul: ({ children }) => (
-                  <ul className="my-6 ml-6 list-disc [&>li]:mt-2 text-foreground/90">
-                    {children}
-                  </ul>
-                ),
-                ol: ({ children }) => (
-                  <ol className="my-6 ml-6 list-decimal [&>li]:mt-2 text-foreground/90">
-                    {children}
-                  </ol>
-                ),
-                blockquote: ({ children }) => (
-                  <blockquote className="mt-6 border-l-2 border-primary pl-6 italic text-muted-foreground">
-                    {children}
-                  </blockquote>
-                ),
+              {post.cover_image_url && (
+                <div className="mt-6 aspect-[16/9] max-h-[520px] w-full overflow-hidden rounded-xl border border-border/70 bg-muted lg:aspect-[21/9]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={post.cover_image_url}
+                    alt={post.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+              )}
+            </header>
 
-                // Xử lý Code Block & Inline Code theo theme shadcn/ui
-                code(props) {
-                  const { children, className, node, ...rest } = props;
-                  const match = /language-(\w+)/.exec(className || "");
-                  const codeString = String(children).replace(/\n$/, "");
+            <MarkdownRenderer content={post.content_markdown} />
 
-                  if (match) {
-                    return (
-                      <CodeBlock
-                        language={match[1]}
-                        value={codeString}
-                      />
-                    );
-                  }
-
-                  // Inline code theo chuẩn shadcn/ui
-                  return (
-                    <code
-                      {...rest}
-                      className="relative rounded bg-muted px-[0.3rem] py-[0.2rem] font-mono text-sm font-semibold text-foreground border border-border/50"
-                    >
-                      {children}
-                    </code>
-                  );
-                },
-              }}
-            >
-              {post.content_markdown}
-            </ReactMarkdown>
-
-            <div className="mt-12 pt-8 border-t border-border">
-              <p className="text-sm text-muted-foreground italic">
-                Thanks for reading! Check out the source code on my Github.
+            <footer className="mt-12 border-t border-border/60 pt-6">
+              <p className="text-xs italic text-muted-foreground">
+                Cảm ơn bạn đã đọc hết bài viết!
               </p>
-            </div>
-          </div>
-        </article>
+            </footer>
+          </article>
+
+          <PostActionToolbar
+            postId={post.id}
+            postTitle={post.title}
+            postSlug={post.slug}
+            initialLiked={Boolean(post.is_liked)}
+            initialLikeCount={post.like_count ?? 0}
+            initialSaved={Boolean(post.is_saved)}
+            initialSaveCount={post.save_count ?? 0}
+            initialCommentCount={post.comment_count ?? 0}
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,17 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useTransition } from "react";
+import { usePathname } from "next/navigation";
+import { useState, useTransition } from "react";
 import {
+  Bookmark,
+  BookOpen,
+  FileText,
+  FolderKanban,
   Github,
+  Home,
+  Info,
   LogOut,
+  Menu,
+  PenSquare,
   Shield,
   User,
+  X,
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,6 +33,14 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
+
+const NAV_LINKS = [
+  { href: "/", label: "Trang chủ", mobileOnly: true, icon: Home },
+  { href: "/blog", label: "Blog", mobileOnly: false, icon: BookOpen },
+  { href: "/category", label: "Category", mobileOnly: false, icon: FolderKanban },
+  { href: "/about", label: "About", mobileOnly: false, icon: Info },
+] as const;
 
 function getUserInitials(displayName: string | null, username: string): string {
   const source = (displayName || username).trim();
@@ -35,10 +53,18 @@ function getUserInitials(displayName: string | null, username: string): string {
 }
 
 export function Header() {
+  const pathname = usePathname();
   const { user, isAdmin, logout } = useAuth();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, startLogout] = useTransition();
 
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   const handleLogout = () => {
+    setMobileMenuOpen(false);
     startLogout(async () => {
       await logout();
     });
@@ -49,37 +75,34 @@ export function Header() {
       <div className="container mx-auto flex h-14 items-center justify-between px-4">
         <Link
           href="/"
+          onClick={() => setMobileMenuOpen(false)}
           className="text-xl font-bold tracking-tighter text-foreground"
         >
           niis<span className="text-muted-foreground">.is-a.dev</span>
         </Link>
 
-        <nav className="flex items-center gap-2 sm:gap-3">
+        <nav className="flex items-center gap-1.5 sm:gap-3">
+          {/* Desktop Navigation */}
           <div className="hidden items-center gap-1 sm:flex">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              asChild
-            >
-              <Link href="/blog">Blog</Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              asChild
-            >
-              <Link href="/about">About</Link>
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="rounded-full text-muted-foreground hover:text-foreground"
-              asChild
-            >
-              <Link href="/category">Category</Link>
-            </Button>
+            {NAV_LINKS.filter((item) => !item.mobileOnly).map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Button
+                  key={item.href}
+                  variant="ghost"
+                  size="sm"
+                  className={cn(
+                    "rounded-full transition-colors",
+                    active
+                      ? "bg-accent font-medium text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                  asChild
+                >
+                  <Link href={item.href}>{item.label}</Link>
+                </Button>
+              );
+            })}
           </div>
 
           <div
@@ -93,7 +116,7 @@ export function Header() {
             <Button
               variant="ghost"
               size="icon-sm"
-              className="rounded-full text-muted-foreground hover:text-foreground"
+              className="hidden rounded-full text-muted-foreground hover:text-foreground sm:inline-flex"
               asChild
             >
               <Link
@@ -115,10 +138,17 @@ export function Header() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  className="h-8 gap-2 rounded-full border border-transparent px-1.5 pr-2.5 hover:border-border/60"
+                  className="h-8 gap-2 rounded-full border border-transparent px-1.5 sm:pr-2.5 hover:border-border/60"
                   aria-label="Menu tài khoản"
                 >
                   <Avatar size="sm">
+                    {user.avatar_url && (
+                      <AvatarImage
+                        src={user.avatar_url}
+                        alt={user.display_name || user.username}
+                        className="object-cover"
+                      />
+                    )}
                     <AvatarFallback className="text-[11px] font-semibold">
                       {getUserInitials(user.display_name, user.username)}
                     </AvatarFallback>
@@ -154,6 +184,24 @@ export function Header() {
 
                 <DropdownMenuGroup>
                   <DropdownMenuItem asChild>
+                    <Link href="/blog/new" className="cursor-pointer">
+                      <PenSquare className="size-4" />
+                      Viết bài mới
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/blog/me" className="cursor-pointer">
+                      <FileText className="size-4" />
+                      Bài viết của tôi
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
+                    <Link href="/blog/saved" className="cursor-pointer">
+                      <Bookmark className="size-4" />
+                      Bài viết đã lưu
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild>
                     <Link href="/profile" className="cursor-pointer">
                       <User className="size-4" />
                       Hồ sơ cá nhân
@@ -179,22 +227,99 @@ export function Header() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="rounded-full px-3.5 text-muted-foreground hover:text-foreground"
+                className="rounded-full px-3 text-muted-foreground hover:text-foreground"
                 asChild
               >
                 <Link href="/auth/login">Đăng nhập</Link>
               </Button>
               <Button
                 size="sm"
-                className="rounded-full px-4 shadow-xs hover:shadow-sm"
+                className="hidden rounded-full px-4 shadow-xs hover:shadow-sm sm:inline-flex"
                 asChild
               >
                 <Link href="/auth/register">Đăng ký</Link>
               </Button>
             </div>
           )}
+
+          {/* Mobile Hamburger Menu Button */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-expanded={mobileMenuOpen}
+            aria-label={mobileMenuOpen ? "Đóng menu" : "Mở menu điều hướng"}
+            className="rounded-full text-muted-foreground hover:text-foreground sm:hidden"
+          >
+            {mobileMenuOpen ? (
+              <X className="size-4" />
+            ) : (
+              <Menu className="size-4" />
+            )}
+          </Button>
         </nav>
       </div>
+
+      {/* Mobile Dropdown Navigation Panel */}
+      {mobileMenuOpen && (
+        <div className="border-t border-border/70 bg-background/95 px-4 py-3 shadow-lg backdrop-blur-xl animate-in fade-in slide-in-from-top-2 duration-150 sm:hidden">
+          <div className="flex flex-col gap-1">
+            {NAV_LINKS.map(({ href, label, icon: Icon }) => {
+              const active = isActive(href);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={cn(
+                    "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                    active
+                      ? "bg-accent text-foreground"
+                      : "text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+                  )}
+                >
+                  <Icon className="size-4" />
+                  <span>{label}</span>
+                </Link>
+              );
+            })}
+
+            <a
+              href="https://github.com/thien0709"
+              target="_blank"
+              rel="noreferrer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+            >
+              <Github className="size-4" />
+              <span>GitHub</span>
+            </a>
+          </div>
+
+          {!user && (
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t border-border/60 pt-3">
+              <Button
+                variant="outline"
+                size="sm"
+                className="rounded-full"
+                asChild
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Link href="/auth/login">Đăng nhập</Link>
+              </Button>
+              <Button
+                size="sm"
+                className="rounded-full"
+                asChild
+                onClick={() => setMobileMenuOpen(false)}
+              >
+                <Link href="/auth/register">Đăng ký</Link>
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }
