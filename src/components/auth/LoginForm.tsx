@@ -24,26 +24,38 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { loginAction } from "@/lib/auth-actions";
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 
 interface LoginFieldErrors {
   username?: string;
   password?: string;
 }
 
-function mapLoginError(code?: string, fallback?: string): string {
+function mapLoginError(isEn: boolean, code?: string, fallback?: string): string {
   switch (code) {
     case "UNAUTHORIZED":
-      return "Tên đăng nhập hoặc mật khẩu không chính xác.";
+      return isEn
+        ? "Invalid username or password."
+        : "Tên đăng nhập hoặc mật khẩu không chính xác.";
     case "FORBIDDEN":
-      return "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.";
+      return isEn
+        ? "Your account has been blocked. Please contact the administrator."
+        : "Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên.";
     default:
-      return fallback || "Đăng nhập thất bại. Vui lòng thử lại.";
+      return (
+        fallback ||
+        (isEn
+          ? "Sign in failed. Please try again."
+          : "Đăng nhập thất bại. Vui lòng thử lại.")
+      );
   }
 }
 
 export function LoginForm() {
   const router = useRouter();
   const { setUser } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
 
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -56,11 +68,15 @@ export function LoginForm() {
     const errors: LoginFieldErrors = {};
 
     if (!username.trim()) {
-      errors.username = "Vui lòng nhập tên đăng nhập.";
+      errors.username = isEn
+        ? "Please enter your username."
+        : "Vui lòng nhập tên đăng nhập.";
     }
 
     if (!password) {
-      errors.password = "Vui lòng nhập mật khẩu.";
+      errors.password = isEn
+        ? "Please enter your password."
+        : "Vui lòng nhập mật khẩu.";
     }
 
     setFieldErrors(errors);
@@ -79,7 +95,7 @@ export function LoginForm() {
       const result = await loginAction({ username, password });
 
       if (!result.success) {
-        setFormError(mapLoginError(result.code, result.error));
+        setFormError(mapLoginError(isEn, result.code, result.error));
         return;
       }
 
@@ -94,10 +110,10 @@ export function LoginForm() {
   return (
     <Card className="w-full shadow-sm">
       <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl tracking-tight">Đăng nhập</CardTitle>
-        <CardDescription>
-          Nhập tên đăng nhập và mật khẩu để truy cập tài khoản của bạn.
-        </CardDescription>
+        <CardTitle className="text-2xl tracking-tight">
+          {t.auth.loginTitle}
+        </CardTitle>
+        <CardDescription>{t.auth.loginDesc}</CardDescription>
       </CardHeader>
 
       <CardContent>
@@ -114,13 +130,13 @@ export function LoginForm() {
             )}
 
             <Field data-invalid={Boolean(fieldErrors.username)}>
-              <FieldLabel htmlFor="login-username">Tên đăng nhập</FieldLabel>
+              <FieldLabel htmlFor="login-username">{t.auth.username}</FieldLabel>
               <Input
                 id="login-username"
                 name="username"
                 type="text"
                 autoComplete="username"
-                placeholder="nhap_username"
+                placeholder={isEn ? "your_username" : "nhap_username"}
                 value={username}
                 onChange={(e) => {
                   setUsername(e.target.value);
@@ -138,7 +154,7 @@ export function LoginForm() {
             </Field>
 
             <Field data-invalid={Boolean(fieldErrors.password)}>
-              <FieldLabel htmlFor="login-password">Mật khẩu</FieldLabel>
+              <FieldLabel htmlFor="login-password">{t.auth.password}</FieldLabel>
               <div className="relative">
                 <Input
                   id="login-password"
@@ -167,7 +183,15 @@ export function LoginForm() {
                   size="icon-xs"
                   onClick={() => setShowPassword((prev) => !prev)}
                   className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                  aria-label={
+                    showPassword
+                      ? isEn
+                        ? "Hide password"
+                        : "Ẩn mật khẩu"
+                      : isEn
+                        ? "Show password"
+                        : "Hiện mật khẩu"
+                  }
                   disabled={isPending}
                 >
                   {showPassword ? (
@@ -191,11 +215,11 @@ export function LoginForm() {
               {isPending ? (
                 <>
                   <Loader2 className="size-4 animate-spin" />
-                  Đang đăng nhập...
+                  {isEn ? "Signing in..." : "Đang đăng nhập..."}
                 </>
               ) : (
                 <>
-                  <span>Đăng nhập</span>
+                  <span>{t.auth.loginTitle}</span>
                   <ArrowRight className="size-4 transition-transform duration-200 group-hover:translate-x-0.5" />
                 </>
               )}
@@ -208,12 +232,12 @@ export function LoginForm() {
 
       <CardFooter className="justify-center pt-6">
         <p className="text-sm text-muted-foreground">
-          Chưa có tài khoản?{" "}
+          {t.auth.noAccount}{" "}
           <Link
             href="/auth/register"
             className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
           >
-            Đăng ký ngay
+            {t.nav.register}
           </Link>
         </p>
       </CardFooter>

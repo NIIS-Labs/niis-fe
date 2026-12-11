@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 
 import { SavedPostsView } from "@/components/blog/SavedPostsView";
 import { Header } from "@/components/shared/Header";
+import { T } from "@/components/shared/T";
 import { Button } from "@/components/ui/button";
 import { getCurrentUser } from "@/lib/auth-actions";
 
@@ -33,17 +34,17 @@ export default async function SavedPostsPage() {
           >
             <Link href="/blog">
               <ArrowLeft className="size-3.5 transition-transform duration-200 group-hover:-translate-x-0.5" />
-              Quay lại danh sách
+              <T k="blog.backToList" />
             </Link>
           </Button>
         </div>
 
         <section className="mb-10 space-y-2">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
-            Bài viết đã lưu
+            <T k="saved.title" />
           </h1>
           <p className="text-sm text-muted-foreground sm:text-base">
-            Các bài viết bạn đã đánh dấu để xem lại nhanh bất cứ lúc nào.
+            <T k="saved.subtitle" />
           </p>
         </section>
 

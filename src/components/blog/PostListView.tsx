@@ -20,6 +20,8 @@ import {
 
 import clientApi from "@/lib/clientApi";
 import { PostCard, type PostLayoutMode } from "@/components/blog/PostCard";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { usePageLoader } from "@/components/providers/LoadingProvider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -88,12 +90,12 @@ function setStoredLayout(next: PostLayoutMode) {
 
 const LAYOUT_OPTIONS: Array<{
   mode: PostLayoutMode;
-  label: string;
+  key: "layoutGrid" | "layoutList" | "layoutHorizontal";
   icon: typeof LayoutGrid;
 }> = [
-  { mode: "grid", label: "Lưới", icon: LayoutGrid },
-  { mode: "list", label: "Dọc", icon: Rows3 },
-  { mode: "horizontal", label: "Ngang", icon: GalleryHorizontalEnd },
+  { mode: "grid", key: "layoutGrid", icon: LayoutGrid },
+  { mode: "list", key: "layoutList", icon: Rows3 },
+  { mode: "horizontal", key: "layoutHorizontal", icon: GalleryHorizontalEnd },
 ];
 
 function buildPageRange(current: number, total: number): Array<number | "ellipsis"> {
@@ -122,74 +124,9 @@ function buildPageRange(current: number, total: number): Array<number | "ellipsi
   return pages;
 }
 
-function PostSkeletons({ layout }: { layout: PostLayoutMode }) {
-  if (layout === "list") {
-    return (
-      <div className="flex flex-col gap-4">
-        {Array.from({ length: 4 }).map((_, idx) => (
-          <Card
-            key={idx}
-            className="overflow-hidden border-border/60 py-0"
-          >
-            <div className="flex flex-col sm:flex-row">
-              <div className="aspect-[16/9] w-full animate-pulse bg-muted sm:aspect-auto sm:h-40 sm:w-56" />
-              <div className="flex flex-1 flex-col justify-between gap-4 p-5">
-                <div className="space-y-2.5">
-                  <div className="h-4 w-28 animate-pulse rounded-full bg-muted" />
-                  <div className="h-5 w-3/4 animate-pulse rounded bg-muted" />
-                </div>
-                <div className="flex justify-between pt-3">
-                  <div className="h-3.5 w-24 animate-pulse rounded bg-muted" />
-                  <div className="h-3.5 w-20 animate-pulse rounded bg-muted" />
-                </div>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  if (layout === "horizontal") {
-    return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, idx) => (
-          <Card key={idx} className="overflow-hidden border-border/60 py-0">
-            <div className="aspect-[16/10] w-full animate-pulse bg-muted" />
-            <div className="space-y-3 p-4">
-              <div className="flex justify-between">
-                <div className="h-4 w-20 animate-pulse rounded-full bg-muted" />
-                <div className="h-3.5 w-16 animate-pulse rounded bg-muted" />
-              </div>
-              <div className="h-5 w-4/5 animate-pulse rounded bg-muted" />
-              <div className="h-3.5 w-1/2 animate-pulse rounded bg-muted" />
-            </div>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {Array.from({ length: 8 }).map((_, idx) => (
-        <Card key={idx} className="overflow-hidden border-border/60 py-0">
-          <div className="aspect-[16/9] w-full animate-pulse bg-muted" />
-          <div className="space-y-3 p-4">
-            <div className="flex justify-between">
-              <div className="h-4 w-16 animate-pulse rounded-full bg-muted" />
-              <div className="h-3.5 w-14 animate-pulse rounded bg-muted" />
-            </div>
-            <div className="h-4 w-5/6 animate-pulse rounded bg-muted" />
-            <div className="h-3.5 w-1/2 animate-pulse rounded bg-muted" />
-          </div>
-        </Card>
-      ))}
-    </div>
-  );
-}
-
 export function PostListView() {
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
   const layout = useSyncExternalStore(
     subscribeLayout,
     getLayoutSnapshot,
@@ -197,6 +134,7 @@ export function PostListView() {
   );
 
   const [categories, setCategories] = useState<Category[]>([]);
+  const [isLoadingCats, setIsLoadingCats] = useState(true);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
     null
   );
@@ -207,6 +145,12 @@ export function PostListView() {
     useState<PaginatedResponse<PostSummary> | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  usePageLoader(
+    "blog-posts",
+    isLoading || isLoadingCats,
+    isEn ? "Loading posts..." : "Đang tải bài viết..."
+  );
 
   useEffect(() => {
     let active = true;
@@ -220,6 +164,8 @@ export function PostListView() {
         }
       } catch {
         // Categories are optional for displaying posts
+      } finally {
+        if (active) setIsLoadingCats(false);
       }
     }
     loadCategories();
@@ -242,7 +188,10 @@ export function PostListView() {
       })) as unknown as ApiResponse<PaginatedResponse<PostSummary>>;
 
       if (!res.success) {
-        setError(res.error?.message || "Không thể tải danh sách bài viết.");
+        setError(
+          res.error?.message ||
+            (isEn ? "Unable to load posts." : "Không thể tải danh sách bài viết.")
+        );
         return;
       }
 
@@ -255,12 +204,12 @@ export function PostListView() {
       setError(
         axiosErr.response?.data?.error?.message ||
           axiosErr.message ||
-          "Không thể kết nối đến máy chủ."
+          (isEn ? "Unable to connect to the server." : "Không thể kết nối đến máy chủ.")
       );
     } finally {
       setIsLoading(false);
     }
-  }, [selectedCategoryId, page]);
+  }, [selectedCategoryId, page, isEn]);
 
   useEffect(() => {
     fetchPosts();
@@ -312,9 +261,9 @@ export function PostListView() {
             type="search"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Tìm theo tiêu đề, tác giả..."
+            placeholder={t.blog.searchPlaceholder}
             className="h-9 rounded-full bg-muted/40 pl-9 pr-8 text-sm"
-            aria-label="Tìm kiếm bài viết"
+            aria-label={t.blog.searchPlaceholder}
           />
           {searchQuery && (
             <Button
@@ -323,7 +272,7 @@ export function PostListView() {
               size="icon-xs"
               onClick={() => setSearchQuery("")}
               className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full text-muted-foreground hover:text-foreground"
-              aria-label="Xóa từ khóa"
+              aria-label={isEn ? "Clear search" : "Xóa từ khóa"}
             >
               <X className="size-3.5" />
             </Button>
@@ -333,18 +282,19 @@ export function PostListView() {
         <div className="flex items-center justify-between gap-3 sm:justify-end">
           {!isLoading && postsData && (
             <span className="text-xs text-muted-foreground">
-              {filteredPosts.length} / {totalPosts} bài viết
+              {filteredPosts.length} / {totalPosts} {t.blog.postsCount}
             </span>
           )}
 
           {/* Segmented Layout Switcher */}
           <div
             role="group"
-            aria-label="Chọn kiểu hiển thị bài viết"
+            aria-label="Layout switcher"
             className="inline-flex items-center gap-0.5 rounded-full border border-border/70 bg-muted/50 p-1"
           >
-            {LAYOUT_OPTIONS.map(({ mode, label, icon: Icon }) => {
+            {LAYOUT_OPTIONS.map(({ mode, key, icon: Icon }) => {
               const active = layout === mode;
+              const label = t.blog[key];
               return (
                 <Button
                   key={mode}
@@ -353,7 +303,7 @@ export function PostListView() {
                   size="sm"
                   onClick={() => setStoredLayout(mode)}
                   aria-pressed={active}
-                  title={`Hiển thị kiểu ${label.toLowerCase()}`}
+                  title={label}
                   className={cn(
                     "h-7 rounded-full px-2.5 text-xs transition-all duration-200",
                     active
@@ -380,7 +330,7 @@ export function PostListView() {
             onClick={() => handleSelectCategory(null)}
             className="h-7 shrink-0 rounded-full px-3 text-xs"
           >
-            Tất cả
+            {t.blog.allCategories}
           </Button>
           {categories.map((cat) => {
             const active = selectedCategoryId === cat.id;
@@ -402,7 +352,7 @@ export function PostListView() {
 
       {/* Content Area */}
       {isLoading ? (
-        <PostSkeletons layout={layout} />
+        <div className="min-h-[420px]" aria-hidden="true" />
       ) : error ? (
         <Card className="flex flex-col items-center justify-center gap-4 border-destructive/30 bg-destructive/5 p-10 text-center">
           <div className="flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
@@ -410,7 +360,7 @@ export function PostListView() {
           </div>
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
-              Không thể tải danh sách bài viết
+              {t.blog.loadError}
             </p>
             <p className="text-xs text-muted-foreground">{error}</p>
           </div>
@@ -421,7 +371,7 @@ export function PostListView() {
             className="rounded-full"
           >
             <RefreshCw className="size-3.5" />
-            Thử lại
+            {t.blog.retry}
           </Button>
         </Card>
       ) : filteredPosts.length === 0 ? (
@@ -431,12 +381,12 @@ export function PostListView() {
           </div>
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">
-              Không tìm thấy bài viết nào
+              {t.blog.emptySearch}
             </p>
             <p className="text-xs text-muted-foreground">
               {searchQuery || selectedCategoryId
-                ? "Thử xóa bộ lọc hoặc tìm với từ khóa khác."
-                : "Chưa có bài viết nào được xuất bản."}
+                ? t.blog.emptySearchHint
+                : t.blog.emptyPublished}
             </p>
           </div>
           {(searchQuery || selectedCategoryId) && (
@@ -449,7 +399,7 @@ export function PostListView() {
               }}
               className="mt-1 rounded-full"
             >
-              Đặt lại bộ lọc
+              {t.blog.resetFilter}
             </Button>
           )}
         </Card>
@@ -460,7 +410,7 @@ export function PostListView() {
         >
           <div className="flex items-center justify-between">
             <p className="text-xs text-muted-foreground">
-              Kéo hoặc bấm mũi tên để cuộn ngang qua các bài viết
+              {t.blog.scrollHint}
             </p>
             <div className="flex items-center gap-1.5">
               <CarouselPrevious className="static translate-y-0" />

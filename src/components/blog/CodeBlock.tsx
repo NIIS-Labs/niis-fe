@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { vscDarkPlus } from "react-syntax-highlighter/dist/cjs/styles/prism";
 import { Check, Copy } from "lucide-react";
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 
 interface CodeBlockProps {
@@ -12,6 +13,8 @@ interface CodeBlockProps {
 }
 
 export function CodeBlock({ language, value }: CodeBlockProps) {
+  const { locale } = useLanguage();
+  const isEn = locale === "en";
   const [copied, setCopied] = useState(false);
 
 const handleCopy = async () => {
@@ -31,8 +34,12 @@ const handleCopy = async () => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Lỗi khi copy: ", err);
-      alert("Không thể copy. Hãy bôi đen và copy thủ công nhé!");
+      console.error("Failed to copy code:", err);
+      alert(
+        isEn
+          ? "Could not copy automatically. Please select and copy manually."
+          : "Không thể copy. Hãy bôi đen và copy thủ công nhé!"
+      );
     }
   };
 
@@ -52,12 +59,14 @@ const handleCopy = async () => {
           {copied ? (
             <>
               <Check className="h-3.5 w-3.5 text-emerald-400" />
-              <span className="text-emerald-400">Copied!</span>
+              <span className="text-emerald-400">
+                {isEn ? "Copied!" : "Đã chép!"}
+              </span>
             </>
           ) : (
             <>
               <Copy className="h-3.5 w-3.5" />
-              <span>Copy</span>
+              <span>{isEn ? "Copy" : "Sao chép"}</span>
             </>
           )}
         </Button>

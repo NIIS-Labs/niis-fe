@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 
 import { useAuth } from "@/components/providers/AuthProvider";
+import { useLanguage } from "@/components/providers/LanguageProvider";
+import { usePageLoader } from "@/components/providers/LoadingProvider";
 import { Header } from "@/components/shared/Header";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -58,6 +60,8 @@ function getInitials(displayName: string | null, username: string): string {
 
 export default function ProfilePage() {
   const { user, isAdmin, setUser, logout } = useAuth();
+  const { locale, t } = useLanguage();
+  const isEn = locale === "en";
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isLoggingOut, startLogout] = useTransition();
 
@@ -78,6 +82,12 @@ export default function ProfilePage() {
     savedPosts: 0,
   });
   const [loadingStats, setLoadingStats] = useState(true);
+
+  usePageLoader(
+    "profile-stats",
+    Boolean(user) && loadingStats,
+    isEn ? "Loading profile..." : "Đang tải hồ sơ..."
+  );
 
   // Sync fresh profile from /auth/me + load user stats
   useEffect(() => {
@@ -157,7 +167,10 @@ export default function ProfilePage() {
       )) as unknown as ApiResponse<{ url: string }>;
 
       if (!uploadRes.success) {
-        throw new Error(uploadRes.error?.message || "Không thể tải ảnh đại diện");
+        throw new Error(
+          uploadRes.error?.message ||
+            (isEn ? "Unable to upload avatar" : "Không thể tải ảnh đại diện")
+        );
       }
 
       const updateRes = (await clientApi.patch("/auth/me", {
@@ -165,16 +178,24 @@ export default function ProfilePage() {
       })) as unknown as ApiResponse<UserInfo>;
 
       if (!updateRes.success) {
-        throw new Error(updateRes.error?.message || "Không thể lưu ảnh đại diện");
+        throw new Error(
+          updateRes.error?.message ||
+            (isEn ? "Unable to save avatar" : "Không thể lưu ảnh đại diện")
+        );
       }
 
       setUser(updateRes.data);
       await syncUserCookieAction(updateRes.data);
-      setFeedback({ type: "success", text: "Đã cập nhật ảnh đại diện!" });
+      setFeedback({ type: "success", text: t.profile.avatarUpdated });
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Lỗi khi cập nhật ảnh đại diện",
+        text:
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? "Failed to update avatar"
+              : "Lỗi khi cập nhật ảnh đại diện",
       });
     } finally {
       setUploadingAvatar(false);
@@ -194,18 +215,26 @@ export default function ProfilePage() {
       })) as unknown as ApiResponse<UserInfo>;
 
       if (!res.success) {
-        throw new Error(res.error?.message || "Không thể cập nhật hồ sơ");
+        throw new Error(
+          res.error?.message ||
+            (isEn ? "Unable to update profile" : "Không thể cập nhật hồ sơ")
+        );
       }
 
       setUser(res.data);
       setDisplayName(res.data.display_name ?? "");
       setBio(res.data.bio ?? "");
       await syncUserCookieAction(res.data);
-      setFeedback({ type: "success", text: "Đã lưu thông tin hồ sơ!" });
+      setFeedback({ type: "success", text: t.profile.profileSaved });
     } catch (err) {
       setFeedback({
         type: "error",
-        text: err instanceof Error ? err.message : "Không thể cập nhật hồ sơ",
+        text:
+          err instanceof Error
+            ? err.message
+            : isEn
+              ? "Unable to update profile"
+              : "Không thể cập nhật hồ sơ",
       });
     } finally {
       setSavingProfile(false);
@@ -233,17 +262,15 @@ export default function ProfilePage() {
               <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-muted">
                 <User className="size-6 text-muted-foreground" />
               </div>
-              <CardTitle>Bạn chưa đăng nhập</CardTitle>
-              <CardDescription>
-                Đăng nhập để xem hồ sơ cá nhân và quản lý bài viết của bạn.
-              </CardDescription>
+              <CardTitle>{t.profile.notLoggedInTitle}</CardTitle>
+              <CardDescription>{t.profile.notLoggedInDesc}</CardDescription>
             </CardHeader>
             <CardFooter className="justify-center gap-2.5">
               <Button className="rounded-full px-5" asChild>
-                <Link href="/auth/login">Đăng nhập</Link>
+                <Link href="/auth/login">{t.nav.login}</Link>
               </Button>
               <Button variant="outline" className="rounded-full px-5" asChild>
-                <Link href="/auth/register">Đăng ký</Link>
+                <Link href="/auth/register">{t.nav.register}</Link>
               </Button>
             </CardFooter>
           </Card>
@@ -256,316 +283,314 @@ export default function ProfilePage() {
     <div className="flex min-h-screen flex-col bg-background text-foreground">
       <Header />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 space-y-6 px-4 pt-24 pb-20 sm:px-6">
-        {/* Hero Profile Card with Cover Banner & Avatar Upload */}
-        <Card className="overflow-hidden border-border/70 bg-card/85 py-0">
-          {/* Minimalist Dot-Grid Cover Banner */}
-          <div
-            className="relative h-32 w-full border-b border-border/60 bg-gradient-to-br from-muted via-muted/60 to-background sm:h-40"
-            style={{
-              backgroundImage:
-                "radial-gradient(circle at 1px 1px, hsl(var(--border)) 1px, transparent 0)",
-              backgroundSize: "20px 20px",
-            }}
-          />
-
-          <div className="px-6 pb-6 sm:px-8">
-            <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between">
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pt-24 pb-20 sm:px-6">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          {/* Left Column: Compact Identity Sidebar */}
+          <Card className="border-border/70 bg-card/85 p-6 lg:sticky lg:top-24 lg:col-span-4">
+            <div className="flex flex-col items-center text-center">
               {/* Avatar + Upload Button */}
-              <div className="flex items-end gap-4">
-                <div className="relative">
-                  <Avatar className="size-24 border-4 border-card bg-muted shadow-md sm:size-28">
-                    {user.avatar_url && (
-                      <AvatarImage
-                        src={user.avatar_url}
-                        alt={user.display_name || user.username}
-                        className="object-cover"
-                      />
-                    )}
-                    <AvatarFallback className="text-2xl font-bold">
-                      {getInitials(user.display_name, user.username)}
-                    </AvatarFallback>
-                  </Avatar>
+              <div className="relative">
+                <Avatar className="size-24 border-2 border-border/70 bg-muted shadow-md">
+                  {user.avatar_url && (
+                    <AvatarImage
+                      src={user.avatar_url}
+                      alt={user.display_name || user.username}
+                      className="object-cover"
+                    />
+                  )}
+                  <AvatarFallback className="text-2xl font-bold">
+                    {getInitials(user.display_name, user.username)}
+                  </AvatarFallback>
+                </Avatar>
 
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="hidden"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = "";
-                      if (file) void handleAvatarChange(file);
-                    }}
-                  />
-                  <Button
-                    type="button"
-                    size="icon-sm"
-                    variant="secondary"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadingAvatar}
-                    title="Đổi ảnh đại diện"
-                    aria-label="Đổi ảnh đại diện"
-                    className="absolute right-0 bottom-0 size-8 rounded-full border-2 border-card shadow-sm"
-                  >
-                    {uploadingAvatar ? (
-                      <Loader2 className="size-3.5 animate-spin" />
-                    ) : (
-                      <Camera className="size-3.5" />
-                    )}
-                  </Button>
-                </div>
-
-                <div className="min-w-0 pb-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h1 className="truncate text-xl font-bold tracking-tight sm:text-2xl">
-                      {user.display_name || user.username}
-                    </h1>
-                    <Badge
-                      variant={isAdmin ? "default" : "secondary"}
-                      className="rounded-full px-2 py-0 text-[10px] uppercase"
-                    >
-                      {isAdmin && <Shield className="mr-0.5 size-2.5" />}
-                      {user.role}
-                    </Badge>
-                  </div>
-                  <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                    <AtSign className="size-3" />
-                    {user.username}
-                    <span className="mx-1">·</span>
-                    <CheckCircle2 className="size-3 text-emerald-500" />
-                    <span className="capitalize">{user.status}</span>
-                  </p>
-                </div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    e.target.value = "";
+                    if (file) void handleAvatarChange(file);
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant="secondary"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadingAvatar}
+                  title={t.profile.changeAvatar}
+                  aria-label={t.profile.changeAvatar}
+                  className="absolute -right-1 -bottom-1 size-8 rounded-full border-2 border-card shadow-sm"
+                >
+                  {uploadingAvatar ? (
+                    <Loader2 className="size-3.5 animate-spin" />
+                  ) : (
+                    <Camera className="size-3.5" />
+                  )}
+                </Button>
               </div>
 
-              {/* Quick Actions */}
-              <div className="flex flex-wrap items-center gap-2">
-                <Button size="sm" className="rounded-full px-4" asChild>
-                  <Link href="/blog/new">
-                    <PenSquare className="size-3.5" />
-                    Viết bài mới
-                  </Link>
-                </Button>
+              <div className="mt-4 space-y-1">
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <h1 className="text-xl font-bold tracking-tight">
+                    {user.display_name || user.username}
+                  </h1>
+                  <Badge
+                    variant={isAdmin ? "default" : "secondary"}
+                    className="rounded-full px-2 py-0 text-[10px] uppercase"
+                  >
+                    {isAdmin && <Shield className="mr-0.5 size-2.5" />}
+                    {user.role}
+                  </Badge>
+                </div>
+
+                <p className="flex items-center justify-center gap-1 text-xs text-muted-foreground">
+                  <AtSign className="size-3" />
+                  {user.username}
+                  <span className="mx-1">·</span>
+                  <CheckCircle2 className="size-3 text-emerald-500" />
+                  <span className="capitalize">{user.status}</span>
+                </p>
+              </div>
+
+              {user.bio && (
+                <p className="mt-3 whitespace-pre-wrap text-xs leading-relaxed text-foreground/85">
+                  {user.bio}
+                </p>
+              )}
+            </div>
+
+            <Separator className="my-5" />
+
+            {/* Quick Navigation Stack */}
+            <div className="space-y-2">
+              <Button size="sm" className="w-full rounded-full" asChild>
+                <Link href="/blog/new">
+                  <PenSquare className="size-3.5" />
+                  {t.nav.newPost}
+                </Link>
+              </Button>
+
+              <div className="grid grid-cols-2 gap-2">
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-full px-3.5"
+                  className="w-full rounded-full px-3 text-xs"
                   asChild
                 >
                   <Link href="/blog/me">
                     <FileText className="size-3.5" />
-                    Bài của tôi
+                    {t.profile.myPosts}
                   </Link>
                 </Button>
                 <Button
                   size="sm"
                   variant="outline"
-                  className="rounded-full px-3.5"
-                  asChild
-                >
-                  <Link href={`/u/${encodeURIComponent(user.username)}`}>
-                    <ExternalLink className="size-3.5" />
-                    Trang công khai
-                  </Link>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="rounded-full px-3.5"
+                  className="w-full rounded-full px-3 text-xs"
                   asChild
                 >
                   <Link href="/blog/saved">
                     <Bookmark className="size-3.5" />
-                    Đã lưu
+                    {t.profile.saved}
                   </Link>
                 </Button>
               </div>
-            </div>
 
-            {user.bio && (
-              <p className="mt-4 max-w-2xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-                {user.bio}
-              </p>
-            )}
-          </div>
-        </Card>
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <Card className="border-border/70 bg-card/80 p-5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Bài viết của bạn</span>
-              <FileText className="size-4" />
+              <Button
+                size="sm"
+                variant="ghost"
+                className="w-full rounded-full text-xs text-muted-foreground hover:text-foreground"
+                asChild
+              >
+                <Link href={`/u/${encodeURIComponent(user.username)}`}>
+                  <ExternalLink className="size-3.5" />
+                  {t.profile.publicProfile}
+                </Link>
+              </Button>
             </div>
-            <p className="mt-2 text-2xl font-bold tabular-nums">
-              {loadingStats ? "—" : stats.totalPosts}
-            </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              {loadingStats
-                ? "Đang tải..."
-                : `${stats.publishedPosts} đã xuất bản · ${Math.max(0, stats.totalPosts - stats.publishedPosts)} bản nháp`}
-            </p>
           </Card>
 
-          <Card className="border-border/70 bg-card/80 p-5">
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Tổng lượt tim</span>
-              <Heart className="size-4 text-rose-500" />
-            </div>
-            <p className="mt-2 text-2xl font-bold tabular-nums">
-              {loadingStats ? "—" : stats.totalLikes}
-            </p>
-            <p className="mt-1 text-[11px] text-muted-foreground">
-              Từ tất cả bài viết đã đăng
-            </p>
-          </Card>
-
-          <Link href="/blog/saved" className="group block">
-            <Card className="h-full border-border/70 bg-card/80 p-5 transition-colors hover:border-border hover:bg-accent/20">
-              <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Bài viết đã lưu</span>
-                <Bookmark className="size-4 text-amber-500" />
-              </div>
-              <p className="mt-2 text-2xl font-bold tabular-nums">
-                {loadingStats ? "—" : stats.savedPosts}
-              </p>
-              <p className="mt-1 text-[11px] text-muted-foreground group-hover:text-foreground">
-                Xem danh sách đã lưu →
-              </p>
-            </Card>
-          </Link>
-        </div>
-
-        {/* Edit Profile Form */}
-        <Card className="border-border/70 bg-card/80">
-          <CardHeader>
-            <CardTitle className="text-base">Chỉnh sửa hồ sơ</CardTitle>
-            <CardDescription className="text-xs">
-              Cập nhật tên hiển thị và đoạn giới thiệu ngắn về bạn.
-            </CardDescription>
-          </CardHeader>
-
-          <form onSubmit={(e) => void handleSaveProfile(e)}>
-            <CardContent className="space-y-4">
-              {feedback && (
-                <div
-                  className={`rounded-xl border px-3.5 py-2.5 text-xs ${
-                    feedback.type === "success"
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
-                      : "border-destructive/30 bg-destructive/10 text-destructive"
-                  }`}
-                >
-                  {feedback.text}
+          {/* Right Column: Stats + Edit Profile Form */}
+          <div className="space-y-6 lg:col-span-8">
+            {/* Stats Row */}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              <Card className="border-border/70 bg-card/80 p-5">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{t.profile.yourPosts}</span>
+                  <FileText className="size-4" />
                 </div>
-              )}
+                <p className="mt-2 text-2xl font-bold tabular-nums">
+                  {loadingStats ? "—" : stats.totalPosts}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {loadingStats
+                    ? "..."
+                    : `${stats.publishedPosts} ${t.profile.published} · ${Math.max(0, stats.totalPosts - stats.publishedPosts)} ${t.profile.drafts}`}
+                </p>
+              </Card>
 
-              <div className="grid gap-4 sm:grid-cols-2">
-                <div className="space-y-2">
-                  <Label htmlFor="displayName" className="text-xs">
-                    Tên hiển thị
-                  </Label>
-                  <Input
-                    id="displayName"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder="VD: Thiện Nguyễn"
-                    maxLength={100}
-                    className="text-xs"
-                  />
+              <Card className="border-border/70 bg-card/80 p-5">
+                <div className="flex items-center justify-between text-xs text-muted-foreground">
+                  <span>{t.profile.totalLikes}</span>
+                  <Heart className="size-4 text-rose-500" />
                 </div>
+                <p className="mt-2 text-2xl font-bold tabular-nums">
+                  {loadingStats ? "—" : stats.totalLikes}
+                </p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
+                  {t.profile.fromPublished}
+                </p>
+              </Card>
 
-                <div className="space-y-2">
-                  <Label className="text-xs">ID tài khoản</Label>
-                  <div className="flex items-center gap-1.5">
-                    <Input
-                      value={user.id}
-                      readOnly
-                      className="bg-muted/40 text-xs text-muted-foreground"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon-sm"
-                      onClick={() => void handleCopyId()}
-                      title="Sao chép ID"
-                    >
-                      {copiedId ? (
-                        <Check className="size-3.5 text-emerald-500" />
-                      ) : (
-                        <Copy className="size-3.5" />
-                      )}
-                    </Button>
+              <Link href="/blog/saved" className="group block">
+                <Card className="h-full border-border/70 bg-card/80 p-5 transition-colors hover:border-border hover:bg-accent/20">
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
+                    <span>{t.profile.savedPosts}</span>
+                    <Bookmark className="size-4 text-amber-500" />
                   </div>
-                </div>
-              </div>
+                  <p className="mt-2 text-2xl font-bold tabular-nums">
+                    {loadingStats ? "—" : stats.savedPosts}
+                  </p>
+                  <p className="mt-1 text-[11px] text-muted-foreground group-hover:text-foreground">
+                    {t.profile.viewSaved}
+                  </p>
+                </Card>
+              </Link>
+            </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="bio" className="text-xs">
-                    Giới thiệu ngắn (Bio)
-                  </Label>
-                  <span className="text-[11px] text-muted-foreground">
-                    {bio.length}/500
-                  </span>
-                </div>
-                <textarea
-                  id="bio"
-                  value={bio}
-                  onChange={(e) => setBio(e.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  placeholder="Full-stack developer, đam mê Rust, Linux và bàn phím cơ..."
-                  className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-xs leading-relaxed focus:border-ring focus:outline-none"
-                />
-              </div>
-            </CardContent>
+            {/* Edit Profile Form */}
+            <Card className="border-border/70 bg-card/80">
+              <CardHeader>
+                <CardTitle className="text-base">{t.profile.editTitle}</CardTitle>
+                <CardDescription className="text-xs">
+                  {t.profile.editDesc}
+                </CardDescription>
+              </CardHeader>
 
-            <Separator className="my-2" />
+              <form onSubmit={(e) => void handleSaveProfile(e)}>
+                <CardContent className="space-y-4">
+                  {feedback && (
+                    <div
+                      className={`rounded-xl border px-3.5 py-2.5 text-xs ${
+                        feedback.type === "success"
+                          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                          : "border-destructive/30 bg-destructive/10 text-destructive"
+                      }`}
+                    >
+                      {feedback.text}
+                    </div>
+                  )}
 
-            <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-4">
-              <Button
-                type="button"
-                variant="destructive"
-                size="sm"
-                onClick={handleLogout}
-                disabled={isLoggingOut}
-                className="rounded-full px-4"
-              >
-                {isLoggingOut ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Đang đăng xuất...
-                  </>
-                ) : (
-                  <>
-                    <LogOut className="size-3.5" />
-                    Đăng xuất
-                  </>
-                )}
-              </Button>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="displayName" className="text-xs">
+                        {t.profile.displayName}
+                      </Label>
+                      <Input
+                        id="displayName"
+                        value={displayName}
+                        onChange={(e) => setDisplayName(e.target.value)}
+                        placeholder={isEn ? "e.g. Thien Nguyen" : "VD: Thiên Nguyễn"}
+                        maxLength={100}
+                        className="text-xs"
+                      />
+                    </div>
 
-              <Button
-                type="submit"
-                size="sm"
-                disabled={savingProfile}
-                className="rounded-full px-5"
-              >
-                {savingProfile ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    Đang lưu...
-                  </>
-                ) : (
-                  <>
-                    <Save className="size-3.5" />
-                    Lưu thay đổi
-                  </>
-                )}
-              </Button>
-            </CardFooter>
-          </form>
-        </Card>
+                    <div className="space-y-2">
+                      <Label className="text-xs">{t.profile.accountId}</Label>
+                      <div className="flex items-center gap-1.5">
+                        <Input
+                          value={user.id}
+                          readOnly
+                          className="bg-muted/40 text-xs text-muted-foreground"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon-sm"
+                          onClick={() => void handleCopyId()}
+                          title={isEn ? "Copy ID" : "Sao chép ID"}
+                        >
+                          {copiedId ? (
+                            <Check className="size-3.5 text-emerald-500" />
+                          ) : (
+                            <Copy className="size-3.5" />
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="bio" className="text-xs">
+                        {t.profile.bio}
+                      </Label>
+                      <span className="text-[11px] text-muted-foreground">
+                        {bio.length}/500
+                      </span>
+                    </div>
+                    <textarea
+                      id="bio"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      maxLength={500}
+                      rows={4}
+                      placeholder={t.profile.bioPlaceholder}
+                      className="w-full resize-none rounded-lg border border-input bg-background px-3 py-2 text-xs leading-relaxed focus:border-ring focus:outline-none"
+                    />
+                  </div>
+                </CardContent>
+
+                <Separator className="my-2" />
+
+                <CardFooter className="flex flex-wrap items-center justify-between gap-3 pt-4">
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="rounded-full px-4"
+                  >
+                    {isLoggingOut ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        {t.nav.loggingOut}
+                      </>
+                    ) : (
+                      <>
+                        <LogOut className="size-3.5" />
+                        {t.nav.logout}
+                      </>
+                    )}
+                  </Button>
+
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={savingProfile}
+                    className="rounded-full px-5"
+                  >
+                    {savingProfile ? (
+                      <>
+                        <Loader2 className="size-3.5 animate-spin" />
+                        {t.profile.saving}
+                      </>
+                    ) : (
+                      <>
+                        <Save className="size-3.5" />
+                        {t.profile.saveChanges}
+                      </>
+                    )}
+                  </Button>
+                </CardFooter>
+              </form>
+            </Card>
+          </div>
+        </div>
       </main>
     </div>
   );

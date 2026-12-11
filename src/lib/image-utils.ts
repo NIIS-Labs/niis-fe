@@ -1,5 +1,12 @@
 const MAX_RAW_FILE_BYTES = 10 * 1024 * 1024; // 10MB
 
+function isEnLocale(): boolean {
+  return (
+    typeof document !== "undefined" &&
+    /(?:^|;\s*)niis_locale=en(?:;|$)/.test(document.cookie)
+  );
+}
+
 export interface CompressedImageResult {
   dataUrl: string;
   sizeKb: number;
@@ -10,12 +17,22 @@ export async function compressImageToDataUrl(
   maxWidth = 1200,
   quality = 0.8
 ): Promise<CompressedImageResult> {
+  const isEn = isEnLocale();
+
   if (!file.type.startsWith("image/")) {
-    throw new Error("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF).");
+    throw new Error(
+      isEn
+        ? "Please select a valid image file (PNG, JPG, WebP, GIF)."
+        : "Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF)."
+    );
   }
 
   if (file.size > MAX_RAW_FILE_BYTES) {
-    throw new Error("Ảnh quá lớn (tối đa 10MB). Vui lòng chọn ảnh nhẹ hơn.");
+    throw new Error(
+      isEn
+        ? "Image is too large (max 10MB). Please choose a smaller image."
+        : "Ảnh quá lớn (tối đa 10MB). Vui lòng chọn ảnh nhẹ hơn."
+    );
   }
 
   const imageBitmapUrl = URL.createObjectURL(file);
@@ -24,7 +41,12 @@ export async function compressImageToDataUrl(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image();
       element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error("Không thể đọc tệp ảnh này."));
+      element.onerror = () =>
+        reject(
+          new Error(
+            isEn ? "Unable to read this image file." : "Không thể đọc tệp ảnh này."
+          )
+        );
       element.src = imageBitmapUrl;
     });
 
@@ -38,7 +60,11 @@ export async function compressImageToDataUrl(
 
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      throw new Error("Trình duyệt không hỗ trợ xử lý ảnh.");
+      throw new Error(
+        isEn
+          ? "Your browser does not support image processing."
+          : "Trình duyệt không hỗ trợ xử lý ảnh."
+      );
     }
 
     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
@@ -72,12 +98,22 @@ export async function compressImageToBlob(
   maxWidth = 1200,
   quality = 0.78
 ): Promise<CompressedBlobResult> {
+  const isEn = isEnLocale();
+
   if (!file.type.startsWith("image/")) {
-    throw new Error("Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF).");
+    throw new Error(
+      isEn
+        ? "Please select a valid image file (PNG, JPG, WebP, GIF)."
+        : "Vui lòng chọn tệp hình ảnh hợp lệ (PNG, JPG, WebP, GIF)."
+    );
   }
 
   if (file.size > MAX_RAW_FILE_BYTES) {
-    throw new Error("Ảnh quá lớn (tối đa 10MB). Vui lòng chọn ảnh nhẹ hơn.");
+    throw new Error(
+      isEn
+        ? "Image is too large (max 10MB). Please choose a smaller image."
+        : "Ảnh quá lớn (tối đa 10MB). Vui lòng chọn ảnh nhẹ hơn."
+    );
   }
 
   const imageBitmapUrl = URL.createObjectURL(file);
@@ -86,7 +122,12 @@ export async function compressImageToBlob(
     const img = await new Promise<HTMLImageElement>((resolve, reject) => {
       const element = new Image();
       element.onload = () => resolve(element);
-      element.onerror = () => reject(new Error("Không thể đọc tệp ảnh này."));
+      element.onerror = () =>
+        reject(
+          new Error(
+            isEn ? "Unable to read this image file." : "Không thể đọc tệp ảnh này."
+          )
+        );
       element.src = imageBitmapUrl;
     });
 
@@ -100,7 +141,11 @@ export async function compressImageToBlob(
 
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      throw new Error("Trình duyệt không hỗ trợ xử lý ảnh.");
+      throw new Error(
+        isEn
+          ? "Your browser does not support image processing."
+          : "Trình duyệt không hỗ trợ xử lý ảnh."
+      );
     }
 
     ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
@@ -119,7 +164,9 @@ export async function compressImageToBlob(
     }
 
     if (!blob) {
-      throw new Error("Không thể nén hình ảnh.");
+      throw new Error(
+        isEn ? "Unable to compress image." : "Không thể nén hình ảnh."
+      );
     }
 
     const sizeKb = Math.max(1, Math.round(blob.size / 1024));

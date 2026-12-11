@@ -11,6 +11,7 @@ import {
   User,
 } from "lucide-react";
 
+import { useLanguage } from "@/components/providers/LanguageProvider";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -24,11 +25,11 @@ interface PostCardProps {
   categoryName?: string;
 }
 
-function formatPostDate(dateStr: string | null): string {
+function formatPostDate(dateStr: string | null, locale: string): string {
   if (!dateStr) return "";
   const date = new Date(dateStr);
   if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("vi-VN", {
+  return date.toLocaleDateString(locale === "en" ? "en-US" : "vi-VN", {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -72,21 +73,22 @@ function PostCover({
 }
 
 function PostStats({ post }: { post: PostSummary }) {
+  const { t } = useLanguage();
   const likes = post.like_count ?? 0;
   const comments = post.comment_count ?? 0;
   const saves = post.save_count ?? 0;
 
   return (
     <div className="flex items-center gap-3 text-xs text-muted-foreground">
-      <span className="inline-flex items-center gap-1" title="Lượt thích">
+      <span className="inline-flex items-center gap-1" title={t.postCard.likes}>
         <Heart className="size-3" />
         {likes}
       </span>
-      <span className="inline-flex items-center gap-1" title="Bình luận">
+      <span className="inline-flex items-center gap-1" title={t.postCard.comments}>
         <MessageCircle className="size-3" />
         {comments}
       </span>
-      <span className="inline-flex items-center gap-1" title="Lượt lưu">
+      <span className="inline-flex items-center gap-1" title={t.postCard.saves}>
         <Bookmark className="size-3" />
         {saves}
       </span>
@@ -95,7 +97,8 @@ function PostStats({ post }: { post: PostSummary }) {
 }
 
 export function PostCard({ post, layout, categoryName }: PostCardProps) {
-  const formattedDate = formatPostDate(post.created_at);
+  const { locale, t } = useLanguage();
+  const formattedDate = formatPostDate(post.created_at, locale);
 
   if (layout === "list") {
     return (
@@ -183,7 +186,7 @@ export function PostCard({ post, layout, categoryName }: PostCardProps) {
                 </Badge>
               ) : (
                 <span className="text-[11px] font-medium text-muted-foreground">
-                  Bài viết
+                  {t.postCard.fallbackCategory}
                 </span>
               )}
 
